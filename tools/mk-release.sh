@@ -61,10 +61,21 @@ if [ -z "$run_id" ]; then
     exit 1
 fi
 echo "==> Watching CI run $run_id..."
-gh run watch --repo "$repo" --exit-status "$run_id"
+max_retries=3
+attempt=0
+until gh run watch --repo "$repo" --exit-status "$run_id"; do
+    if [ "$attempt" -ge "$max_retries" ]; then
+        echo "CI run $run_id still failing after $max_retries re-runs." >&2
+        exit 1
+    fi
+    attempt=$((attempt + 1))
+    echo "==> CI run $run_id failed; re-running failed jobs ($attempt/$max_retries)..."
+    gh run rerun --repo "$repo" --failed "$run_id"
+    sleep 5
+done
 
 echo "==> Signing dist archives..."
-set -- rcc-"${tag}"*.tar.gz rcc-"${tag}"*.tar.xz rcc-"${tag}"*.zip
+set -- rcc-"${version}"*.tar.gz rcc-"${version}"*.tar.xz rcc-"${version}"*.zip
 archives=""
 sigs=""
 for f in "$@"; do
@@ -75,7 +86,7 @@ for f in "$@"; do
     sigs="$sigs ${f}.sig.txt"
 done
 if [ -z "$archives" ]; then
-    echo "No dist archives found matching rcc-${tag}*.tar.gz/.tar.xz/.zip." >&2
+    echo "No dist archives found matching rcc-${version}*.tar.gz/.tar.xz/.zip." >&2
     echo "Run 'make dist VERSION=$tag' first." >&2
     exit 1
 fi

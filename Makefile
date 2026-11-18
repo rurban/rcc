@@ -509,6 +509,9 @@ else
 	fi
 endif
 
+# Archive names carry the version without the "v" prefix.
+DISTVER = $(patsubst v%,%,$(VERSION))
+
 dist: $(INST_TARGET) docs/rcc.1
 	if test "$(shell git diff --raw)" != "" || \
            test "$(shell git diff --cached --raw)" != "" ; then \
@@ -516,23 +519,23 @@ dist: $(INST_TARGET) docs/rcc.1
           exit 1; \
 	fi
 	@echo make dist on $(OS)
-	@rm -rf rcc-$(VERSION) || true
+	@rm -rf rcc-$(DISTVER) || true
 ifeq ($(OS),Windows_NT)
-	$(MAKE) install DESTDIR="rcc-$(VERSION)" PREFIX=""
-	cd rcc-$(VERSION) && powershell -command "Compress-Archive -Path * -DestinationPath ../rcc-$(VERSION).zip -Force"
-	rm -rf rcc-$(VERSION)
-	git checkout-index --prefix=rcc-$(VERSION)-src/ -a
-	cd rcc-$(VERSION)-src && powershell -command "Compress-Archive -Path * -DestinationPath ../rcc-$(VERSION)-src.zip -Force"
+	$(MAKE) install DESTDIR="rcc-$(DISTVER)" PREFIX=""
+	cd rcc-$(DISTVER) && powershell -command "Compress-Archive -Path * -DestinationPath ../rcc-$(DISTVER).zip -Force"
+	rm -rf rcc-$(DISTVER)
+	git checkout-index --prefix=rcc-$(DISTVER)-src/ -a
+	cd rcc-$(DISTVER)-src && powershell -command "Compress-Archive -Path * -DestinationPath ../rcc-$(DISTVER)-src.zip -Force"
 else
-	$(MAKE) install DESTDIR="rcc-$(VERSION)"
-	tar cfz rcc-$(VERSION).tar.gz rcc-$(VERSION)
-	tar cfJ rcc-$(VERSION).tar.xz rcc-$(VERSION)
-	rm -rf rcc-$(VERSION)
-	git checkout-index --prefix=rcc-$(VERSION)-src/ -a
-	tar cfz rcc-$(VERSION)-src.tar.gz rcc-$(VERSION)-src
-	tar cfJ rcc-$(VERSION)-src.tar.xz rcc-$(VERSION)-src
+	$(MAKE) install DESTDIR="rcc-$(DISTVER)"
+	tar cfz rcc-$(DISTVER).tar.gz rcc-$(DISTVER)
+	tar cfJ rcc-$(DISTVER).tar.xz rcc-$(DISTVER)
+	rm -rf rcc-$(DISTVER)
+	git checkout-index --prefix=rcc-$(DISTVER)-src/ -a
+	tar cfz rcc-$(DISTVER)-src.tar.gz rcc-$(DISTVER)-src
+	tar cfJ rcc-$(DISTVER)-src.tar.xz rcc-$(DISTVER)-src
 endif
-	rm -rf rcc-$(VERSION)-src
+	rm -rf rcc-$(DISTVER)-src
 
 # Cut and publish a signed release. Builds the dist archives (VERSION
 # must be given explicitly, e.g. VERSION=v1.2.1, since the default
