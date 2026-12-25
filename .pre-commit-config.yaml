@@ -13,12 +13,12 @@ repos:
       - id: check-yaml # checks yaml files for parseable syntax.
       - id: detect-private-key # detects the presence of private keys.
       - id: end-of-file-fixer # ensures that a file is either empty, or ends with one newline.
-        exclude: \.expect|tinycc/.*|test/.*|c-testsuite/.*|\.intel|lib/libdfp/.*|bench/awfy/.*
+        exclude: \.expect|tinycc/.*|test/.*|c-testsuite/.*|\.intel|lib/libdfp/.*|src/u8ident-tr39\.c|src/unitr39\.h|bench/awfy/.*
       - id: fix-byte-order-marker # removes utf-8 byte order marker.
       - id: mixed-line-ending # replaces or checks mixed line ending.
       - id: requirements-txt-fixer # sorts entries in requirements.txt.
       - id: trailing-whitespace # trims trailing whitespace.
-        exclude: test/.*|tinycc/.*|c-testsuite/.*|lib/libdfp/.*|bench/awfy/.*
+        exclude: test/.*|tinycc/.*|c-testsuite/.*|lib/libdfp/.*|src/u8ident-tr39\.c|src/unitr39\.h|bench/awfy/.*
       - id: check-executables-have-shebangs
       - id: check-symlinks
       - id: destroyed-symlinks
@@ -55,7 +55,7 @@ repos:
     hooks:
       - id: clang-format
         entry: ./clang-format.sh
-        exclude: test/.*|tinycc/.*|c-testsuite/.*|lib/libdfp/.*|src/keywords\.h|lib/libdfp/.*|bench/awfy/.*
+        exclude: test/.*|tinycc/.*|c-testsuite/.*|lib/libdfp/.*|src/keywords\.h|src/u8ident-tr39\.c|src/unitr39\.h|lib/libdfp/.*|bench/awfy/.*
 
   - repo: https://github.com/rurban/check-agent-trailer
     rev: v0.3

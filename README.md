@@ -520,7 +520,7 @@ every `__attribute__`/`__builtin_*`/`#pragma` extension — in
 | `src/opt.c`           | AST-level optimizer and CTFE interpreter                                    |
 | `src/ir_*.c`          | `-O2` SSA builder, optimizer, inliner, and x86-64/AArch64 emitters          |
 | `src/alloc.c`         | Arena memory allocator                                                      |
-| `src/unicode.{c,h}`   | libu8ident unicode identifier checks                                        |
+| `src/unicode.c`       | unicode identifier checks, with the libu8ident 0.7 TR39 amalgam             |
 | `src/rcc.h`           | Shared data structures and declarations                                     |
 | `src/asm.{c,h}`       | Built-in assembler: parse generated `.s` text → `ObjFile` → ELF/Mach-O/COFF |
 | `src/codegen_asm.h`   | Codegen ASM wrappers — emit assembled bytes directly via encoder functions  |

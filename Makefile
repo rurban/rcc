@@ -338,7 +338,7 @@ src/main$(OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS)
 	$(CC) $(CFLAGS) -c src/main.c -o $@ -DGCC=\"$(RCC_GCC)\" $(DEF_INCDIR) $(DEF_LIBDIR) -DVERSION=\"$(VERSION)\" -DMACHINE=\"$(MACHINE)\"
 src/preprocess$(OBJ_EXT): src/preprocess.c src/sysinc_paths.h src/gcc_predefined.h $(HDRS)
 	$(CC) $(CFLAGS) -c src/preprocess.c -o $@ $(DEF_INCDIR) $(DEF_LIBDIR)
-src/unicode$(OBJ_EXT): src/unicode.c src/unicode.h
+src/unicode$(OBJ_EXT): src/unicode.c src/u8ident-tr39.c src/unitr39.h
 	$(CC) $(CFLAGS) -c src/unicode.c -o $@
 src/lib$(OBJ_EXT): src/lib.c src/rcc_lib.h $(HDRS)
 	$(CC) $(CFLAGS) -c src/lib.c -o $@
