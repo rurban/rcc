@@ -3413,6 +3413,13 @@ static void do_directive(void) {
             emit_pragma_marker("fenv", fenv_access ? 1 : 0, true, p);
             return;
         }
+        // `#pragma unicode ScriptName` or `#pragma unicode reset`: here and
+        // not in the lexer, which skips the directives in pp mode.
+        if (!strcmp(n, "unicode")) {
+            p = p->next;
+            if (p && p->kind == TK_IDENT) u8ident_allow_script(p->name);
+            return;
+        }
         if (!strcmp(n, "push_macro")) {
             p = p->next;
             if (ptok(p, "(")) p = p->next;
