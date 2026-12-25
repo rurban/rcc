@@ -130,20 +130,6 @@ bool is32_ident2(uint32_t c) {
         in_range(c, math_cont, sizeof(math_cont) / sizeof(UTF32Range));
 }
 static bool u8ident_initialized = false;
-// Greek was declared with `#pragma unicode Greek`
-static bool u8ident_greek_allowed = false;
-
-// No Latin letter in the identifier: only then a declared Greek may have
-// letters which are confusable with Latin.
-static bool u8ident_has_latin(const char *name, int len) {
-    char *s = (char *)name;
-    const char *e = name + len;
-    while (s < e) {
-        if (u8ident_get_script(dec_utf8(&s)) == SC_Latin)
-            return true;
-    }
-    return false;
-}
 
 static void ensure_u8ident_init(void) {
     if (!u8ident_initialized) {
@@ -156,15 +142,12 @@ void u8ident_allow_script(const char *name) {
     ensure_u8ident_init();
     if (!strcmp(name, "reset")) {
         u8ident_free_ctx(0); // forgets the scripts of the default context
-        u8ident_greek_allowed = false;
         return;
     }
     // the Recommended scripts: Latin .. Tibetan
     for (int scr = SC_Latin; scr < FIRST_EXCLUDED_SCRIPT; scr++) {
         if (!strcmp(name, u8ident_script_name(scr))) {
             u8ident_add_script((uint8_t)scr);
-            if (scr == SC_Greek)
-                u8ident_greek_allowed = true;
             return;
         }
     }
@@ -247,10 +230,7 @@ const char *u8ident_check_ident_align16(const char *name, int len) {
         return msg;
     }
     case U8ID_ERR_COMBINE: return "identifier has invalid combining mark sequence";
-    case U8ID_ERR_CONFUS:
-        if (u8ident_greek_allowed && !u8ident_has_latin(name, len))
-            return NULL;
-        return "identifier contains confusable characters";
+    case U8ID_ERR_CONFUS: return "identifier contains confusable characters";
     case U8ID_EOK_WARN_CONFUS:
         return "identifier may contain confusable characters";
     default: return NULL;
