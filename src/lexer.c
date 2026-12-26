@@ -424,6 +424,24 @@ static Token *new_token(TokenKind kind, char *start, char *end, int lineno) {
     return tok;
 }
 
+// TR39 check of an identifier, if not -Wno-homoglyph. Canonically
+// equivalent identifiers are the same identifier: one which is not in NFC
+// is named by its NFC.
+static void check_ident(Token *tok) {
+    char *norm = NULL;
+    if (opt_Wno_homoglyph) {
+        norm = u8ident_nfc(tok->name, tok->len);
+    } else {
+        const char *w = u8ident_check_ident_align16(tok->name, tok->len, &norm);
+        if (w)
+            warn_tok(tok, "%s", w);
+    }
+    if (norm) {
+        tok->name = str_intern(norm, strlen(norm));
+        free(norm);
+    }
+}
+
 static bool startswith(char *p, char *q) {
     return strncmp(p, q, strlen(q)) == 0;
 }
@@ -1083,11 +1101,7 @@ Token *lex_one(char **pp, int *plineno) {
                 } else {
                     cur->name = str_intern(start, p - start);
                 }
-                if (!opt_Wno_homoglyph) {
-                    const char *w = u8ident_check_ident_align16(cur->name, p - start);
-                    if (w)
-                        warn_tok(cur, "%s", w);
-                }
+                check_ident(cur);
             }
             continue;
         }
@@ -1127,11 +1141,7 @@ Token *lex_one(char **pp, int *plineno) {
                 } else {
                     cur->name = str_intern(start, p - start);
                 }
-                if (!opt_Wno_homoglyph) {
-                    const char *w = u8ident_check_ident_align16(cur->name, p - start);
-                    if (w)
-                        warn_tok(cur, "%s", w);
-                }
+                check_ident(cur);
                 continue;
             }
         }

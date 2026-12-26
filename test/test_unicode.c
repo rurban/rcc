@@ -211,5 +211,14 @@ int main() {
     }
 #pragma unicode reset
 
+    // Test 15: Canonically equivalent identifiers are the same identifier.
+    // The first is decomposed, e U+301, the second is its NFC, U+E9.
+    {
+        int Café = 41;
+        Café++;
+        assert(Café == 42);
+        printf("Café=%d\n", Café);
+    }
+
     return 0;
 }

@@ -1082,7 +1082,11 @@ int utf8_len(char *str);
 // The SSE2/NEON fast-path reads up to 16 bytes from `name`, potentially
 // past `len` onto the next arena allocation — safe because arena_alloc()
 // rounds every allocation up to 16 bytes and calloc() zeroes the padding.
-const char *u8ident_check_ident_align16(const char *name, int len);
+// An identifier which is not in NFC is valid: *norm is then set to its
+// malloc'ed NFC, else left as it is.
+const char *u8ident_check_ident_align16(const char *name, int len, char **norm);
+// The malloc'ed NFC of an identifier, or NULL if it is in NFC.
+char *u8ident_nfc(const char *name, int len);
 void u8ident_allow_script(const char *name);
 
 

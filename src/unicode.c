@@ -4,6 +4,7 @@
   Optimized by Reini Urban 2026
   Secure identifier checking with the libu8ident 0.7 TR39 amalgam:
   u8ident-tr39.c and unitr39.h are verbatim copies from libu8ident.
+  Identifiers are normalized to NFC.
 */
 
 #include "rcc.h"
@@ -153,7 +154,12 @@ void u8ident_allow_script(const char *name) {
     }
 }
 
-const char *u8ident_check_ident_align16(const char *name, int len) {
+char *u8ident_nfc(const char *name, int len) {
+    return u8ident_tr39_need_normalize(name, len) ? u8ident_normalize(name, len)
+                                                  : NULL;
+}
+
+const char *u8ident_check_ident_align16(const char *name, int len, char **norm) {
     // Fast path: pure ASCII identifiers are always valid (no homoglyph risk).
     // Scan using SIMD if available; fall back to scalar.
     bool has_non_ascii = false;
@@ -215,7 +221,7 @@ const char *u8ident_check_ident_align16(const char *name, int len) {
         return NULL;
     }
     ensure_u8ident_init();
-    enum u8id_errors ret = u8ident_check_buf(name, len, NULL);
+    enum u8id_errors ret = u8ident_check_buf(name, len, norm);
     switch (ret) {
     case U8ID_ERR_SCRIPT:
     case U8ID_ERR_SCRIPTS: {
