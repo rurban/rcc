@@ -2,6 +2,18 @@ This is the NEWS file for RCC, the Regoshi C Compiler. It summarizes
 user-visible changes for each release, most recent first. For the
 complete list of changes see the git log.
 
+* Changes in v1.2.5 (????-??-??) (Reini Urban) [planned]
+
+  Unicode identifiers are normalized to NFC: canonically equivalent
+  spellings are the same identifier, also for macro names, -D and -U,
+  and with -Wno-homoglyph. A decomposed identifier, as "Cafe" U+301, was
+  a hard error "expected ';'". Combining marks out of canonical order
+  are reordered.
+  Updated the libu8ident TR39 amalgam: ill-formed UTF-8 in an
+  identifier is rejected, a combining mark on a base of another script
+  is warned about, and a Latin letter which looks like a Greek one in an
+  identifier with Greek letters is warned as confusable.
+
 * Changes in v1.2.4 (2026-11-18) (Reini Urban)
 
   Optional libdwarf support: if the Makefile finds libdwarfp (header +

@@ -220,5 +220,20 @@ int main() {
         printf("Café=%d\n", Café);
     }
 
+    // Test 16: also macro names and parameters, defined decomposed and
+    // used in NFC.
+    {
+#define Zoë(né) (né + 1)
+#ifndef Zoë
+#error Zoë is not defined
+#endif
+        assert(Zoë(41) == 42);
+        printf("Zoë(41)=%d\n", Zoë(41));
+#undef Zoë
+#ifdef Zoë
+#error Zoë is still defined
+#endif
+    }
+
     return 0;
 }

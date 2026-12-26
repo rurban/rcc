@@ -562,13 +562,21 @@ static void define_macro_va(char *name, char **params, int param_len, char *body
     Token *btoks = lex_body_string(body, "<builtin>", 1);
     define_macro_tok(name, true, pc, param_len, btoks, true, false);
 }
+// A macro name which did not come from the lexer, as with -D and -U: it
+// is named by its NFC too.
+static char *pp_intern_name(const char *p, int len) {
+    char *norm = u8ident_nfc(p, len);
+    char *name = norm ? str_intern(norm, strlen(norm)) : str_intern(p, len);
+    free(norm);
+    return name;
+}
 void add_define(char *def) {
     char *eq = strchr(def, '='), *name, *body;
     if (eq) {
-        name = str_intern(def, eq - def);
+        name = pp_intern_name(def, eq - def);
         body = pp_strndup(eq + 1, strlen(eq));
     } else {
-        name = str_intern(def, strlen(def));
+        name = pp_intern_name(def, strlen(def));
         body = pp_strndup("1", 1);
     }
     Macro *m = arena_alloc(sizeof(Macro));
@@ -582,7 +590,7 @@ void add_define(char *def) {
     cmdline_macros = m;
 }
 void add_undef(char *name) {
-    name = str_intern(name, strlen(name));
+    name = pp_intern_name(name, strlen(name));
     macro_ht_remove(name);
     Macro **prev = &macros;
     for (Macro *m = macros; m; prev = &m->next, m = m->next)
@@ -3071,7 +3079,8 @@ static void do_directive(void) {
         Token *name_tok = name->next, *rest = name_tok ? name_tok->next : NULL;
         if (!name_tok || name_tok->kind != TK_IDENT) return;
         char *mname = name_tok->name;
-        pp_check_ident(mname, name_tok->len, lvl->filename, lvl->reported_line);
+        // the name is in NFC, and may be shorter than the token
+        pp_check_ident(mname, strlen(mname), lvl->filename, lvl->reported_line);
         bool is_function = false, is_variadic = false, is_gnu_variadic = false;
         char *params_buf[32];
         char **params = params_buf;
@@ -3150,7 +3159,7 @@ static void do_directive(void) {
     if (dn == dn_undef) {
         Token *id = name->next;
         if (id && id->kind == TK_IDENT) {
-            pp_check_ident(id->name, id->len, lvl->filename, lvl->reported_line);
+            pp_check_ident(id->name, strlen(id->name), lvl->filename, lvl->reported_line);
             add_undef(id->name);
             if (opt_g_level == 3)
                 pp_record_macro_event(lvl->filename, lvl->reported_line, id->name, NULL);
