@@ -91,7 +91,7 @@ static bool verifyResult(Benchmark* me, int result) {
 Benchmark*Storage_create()
 {
     Storage* s = (Storage*)malloc(sizeof(Storage));
-    s->base.benchmark = benchmark;
+    s->base.benchmark = (int (*)(Benchmark*))benchmark;
     s->base.verifyResult = verifyResult;
     s->base.dispose = 0;
     s->base.innerBenchmarkLoop = 0;

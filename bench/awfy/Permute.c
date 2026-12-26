@@ -68,8 +68,8 @@ static bool verifyResult(Permute* me, int result) {
 Benchmark*Permute_create()
 {
     Permute* per = (Permute*)malloc(sizeof(Permute));
-    per->base.benchmark = benchmark;
-    per->base.verifyResult = verifyResult;
+    per->base.benchmark = (int (*)(Benchmark*))benchmark;
+    per->base.verifyResult = (bool (*)(Benchmark*, int))verifyResult;
     per->base.dispose = 0;
     per->base.innerBenchmarkLoop = 0;
     return per;

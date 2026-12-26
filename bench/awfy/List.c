@@ -54,7 +54,7 @@ static Element* Element_create(int v)
     // Element_create returns element with refcount set
 
     Element* e = (Element*)malloc(sizeof(Element));
-    Object_init((Object*)e,Element_deinit);
+    Object_init((Object*)e,(void (*)(Object*))Element_deinit);
     Object_addRef((Object*)e);
     e->val = v;
     e->next = 0;

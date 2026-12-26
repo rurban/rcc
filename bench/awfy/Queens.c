@@ -109,7 +109,7 @@ static bool verifyResult(Benchmark* me, int result) {
 Benchmark*Queens_create()
 {
     Queens* q = (Queens*)malloc(sizeof(Queens));
-    q->base.benchmark = benchmark;
+    q->base.benchmark = (int (*)(Benchmark*))benchmark;
     q->base.verifyResult = verifyResult;
     q->base.dispose = 0;
     q->base.innerBenchmarkLoop = 0;

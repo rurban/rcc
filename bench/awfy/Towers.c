@@ -132,7 +132,7 @@ static bool verifyResult(Benchmark* me, int result) {
 Benchmark*Towers_create()
 {
     Towers* t = (Towers*)malloc(sizeof(Towers));
-    t->base.benchmark = benchmark;
+    t->base.benchmark = (int (*)(Benchmark*))benchmark;
     t->base.verifyResult = verifyResult;
     t->base.dispose = 0;
     t->base.innerBenchmarkLoop = 0;

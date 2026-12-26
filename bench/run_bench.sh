@@ -585,7 +585,6 @@ if [ -n "$CAKE_CC" ]; then
    run_bench_awfy "CAKE" "$CAKE_CC" "-std=c99" "bench/awfy_cake" || true
 fi
 if [ -n "$FTLC" ]; then
-   # fails: FTLC rejects AWFY's incompatible function-pointer assignments
    run_bench_awfy "FTLC" "$FTLC" "-std=c99" "bench/awfy_ftlc" || true
 fi
 if [ -n "$CCC" ]; then

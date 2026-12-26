@@ -49,7 +49,7 @@ Linux:
 | SCC       |           36 |          609 |        645 |    10% |
 | LACC      |           23 |          831 |        854 |     4% |
 | ANTCC     |           24 |          460 |        484 |     4% |
-| FTLC¹     |           22 |          184 |        206 |     5% |
+| FTLC¹     |           20 |          142 |        162 |     5% |
 | CAKE      |           92 |          533 |        625 |     2% |
 | BCC       |           29 |          621 |        650 |     0% |
 | CCC       |           34 |          598 |        632 |     0% |
@@ -71,11 +71,12 @@ Linux:
   the execution speedup. CCC is claudes-c-compiler vibe-coded in
   rust, which can compile the kernel.
   XCC and ANTCC are very fast, but cannot compile much.
-- ¹ FTLC 0.4.23 (rysana.com/ftlc) measured in a separate run on a
-  loaded box, where RCC -O2 executed in 500 ms (vs. 388 ms above), so
-  its row is pessimistic. Fastest execution of the fast compilers.
-  It compiles sqlite3.c to an object in 236 ms (no `-shared` support),
-  but rejects the AWFY suite's incompatible function-pointer assignments.
+- ¹ FTLC 0.4.23 (rysana.com/ftlc) was measured in a separate run on a
+  loaded box (raw: 19 ms compile, 180 ms execute) and scaled by the
+  RCC -O2 control from that run (18/493 ms there vs. 19/388 ms here).
+  Fastest execution of all, ahead of GCC -O2 and Clang -O2.
+  It compiles sqlite3.c to an object in 236 ms (no `-shared` support,
+  unscaled).
 
 rcc -O2 -time:
 
@@ -112,12 +113,20 @@ Linux, total time (compile + best-of-3 execute) for the whole suite:
 | KEFIR     |         4992 |         6130 |      11122 |    71% |
 | KEFIR -O1 |         5508 |         4269 |       9777 |     1% |
 | ANTCC     |          202 |         4992 |       5194 |    39% |
+| FTLC²     |          115 |         2418 |       2533 |     2% |
 | CCC       |         1034 |         5774 |       6808 |    12% |
 | BCC       |         3611 |         5782 |       9393 |     4% |
 | GCC -O0   |          972 |         5802 |       6774 |    12% |
 | GCC -O2   |         2155 |         3310 |       5465 |    21% |
 | Clang -O0 |         1394 |         5545 |       6939 |    57% |
 | Clang -O2 |         1763 |         3202 |       4965 |    10% |
+
+² FTLC was measured separately on a loaded box (raw: 165 ms compile,
+4583 ms execute) and scaled by the RCC -O2 control from that run
+(493/6469 ms there vs. 344/3413 ms here). Fastest execution of all,
+ahead of Clang -O2 (3202 ms). FTLC rejects implicit incompatible function-pointer
+conversions, so `bench/awfy` now spells those casts out (no behavior
+change; all 14 results identical across FTLC, RCC, GCC, Clang and TCC).
 
 RCC -O2/-O3 now beats TCC (5000 vs 5837 ms execute) and nearly reaches
 GCC -O2 (3310 ms) on this suite. The speedup comes from the `-O2` SSA

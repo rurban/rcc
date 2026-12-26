@@ -1022,7 +1022,7 @@ static int benchmark() {
     assert(0); // "Should never be reached"
 }
 
-static bool verifyResult(int result) {
+static bool verifyResult(Benchmark* me, int result) {
     assert(0); // "Should never be reached"
 }
 

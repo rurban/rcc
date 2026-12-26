@@ -185,7 +185,7 @@ static const struct Vtable JsonObject_vtbl = {
     JsonValue_isNull,
     JsonObject_asObject,
     JsonValue_asArray,
-    JsonObject_destructor
+    (void (*)(JsonValue*))JsonObject_destructor
 };
 
 static JsonObject* JsonObject_create()
@@ -267,7 +267,7 @@ static const struct Vtable JsonArray_vtbl = {
     JsonValue_isNull,
     JsonValue_asObject,
     JsonArray_asArray,
-    JsonArray_destructor
+    (void (*)(JsonValue*))JsonArray_destructor
 };
 
 static JsonArray* JsonArray_create()
@@ -320,7 +320,7 @@ static const struct Vtable JsonString_vtbl = {
     JsonValue_isNull,
     JsonValue_asObject,
     JsonValue_asArray,
-    JsonString_destructor
+    (void (*)(JsonValue*))JsonString_destructor
 };
 
 static JsonString* JsonString_create(const char* str)
@@ -357,7 +357,7 @@ static const struct Vtable JsonNumber_vtbl = {
     JsonValue_isNull,
     JsonValue_asObject,
     JsonValue_asArray,
-    JsonNumber_destructor
+    (void (*)(JsonValue*))JsonNumber_destructor
 };
 
 static JsonNumber* JsonNumber_create(const char* str)
@@ -406,10 +406,10 @@ static const struct Vtable JsonLiteral_vtbl = {
     JsonValue_isArray,
     JsonValue_isNumber,
     JsonValue_isString,
-    JsonLiteral_isBoolean,
-    JsonLiteral_isTrue,
-    JsonLiteral_isFalse,
-    JsonLiteral_isNull,
+    (bool (*)(JsonValue*))JsonLiteral_isBoolean,
+    (bool (*)(JsonValue*))JsonLiteral_isTrue,
+    (bool (*)(JsonValue*))JsonLiteral_isFalse,
+    (bool (*)(JsonValue*))JsonLiteral_isNull,
     JsonValue_asObject,
     JsonValue_asArray,
     JsonValue_destructor

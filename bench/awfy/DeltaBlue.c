@@ -986,7 +986,7 @@ static void AbstractConstraint_destroyConstraint(AbstractConstraint* me, Planner
     Constraint_removeFromGraph(me);
 }
 
-static int AbstractConstraint_inputsKnown_iter(const Bytes value, void* data) {
+static bool AbstractConstraint_inputsKnown_iter(const Bytes value, void* data) {
     int* mark = data;
     Variable* v = *(Variable**)value;
     return !(Variable_getMark(v) == *mark || Variable_getStay(v) || Variable_getDeterminedBy(v) == 0);
@@ -1392,7 +1392,7 @@ static int benchmark() {
     assert(0); // "Should never be reached"
 }
 
-static bool verifyResult(int result) {
+static bool verifyResult(Benchmark* me, int result) {
     assert(0); // "Should never be reached"
 }
 
