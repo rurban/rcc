@@ -1566,8 +1566,16 @@ int main(int argc, char **argv) {
                 // The data/rodata/bss dump is best-effort: PE objdump exits
                 // non-zero when one of the -j sections is absent (e.g. a
                 // .o with no data at all), which is a normal, not an error.
-                snprintf(cmd, sizeof(cmd), "%s -s -j .text -j .data -j .rodata -j .bss \"%s\" >> \"%s\"",
+#ifdef __APPLE__
+                // Mach-O (macho_write) names: __text/__data/__const/__bss,
+                // always emitted; the ELF names would only make objdump warn.
+#define RCC_S_DUMP_SECTIONS "-j __text -j __data -j __const -j __bss"
+#else
+#define RCC_S_DUMP_SECTIONS "-j .text -j .data -j .rodata -j .bss"
+#endif
+                snprintf(cmd, sizeof(cmd), "%s -s " RCC_S_DUMP_SECTIONS " \"%s\" >> \"%s\"",
                          objdump, tmp_obj_path, asm_path);
+#undef RCC_S_DUMP_SECTIONS
                 if (system(cmd) != 0)
                     fprintf(stderr, "rcc: error: objdump failed for -S output\n");
                 // Emit collected .ascii strings for kernel offsets
