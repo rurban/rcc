@@ -49,6 +49,7 @@ Linux:
 | SCC       |           36 |          609 |        645 |    10% |
 | LACC      |           23 |          831 |        854 |     4% |
 | ANTCC     |           24 |          460 |        484 |     4% |
+| FTLC¹     |           22 |          184 |        206 |     5% |
 | CAKE      |           92 |          533 |        625 |     2% |
 | BCC       |           29 |          621 |        650 |     0% |
 | CCC       |           34 |          598 |        632 |     0% |
@@ -57,7 +58,7 @@ Linux:
 | Clang -O0 |           83 |          516 |        599 |     1% |
 | Clang -O2 |          138 |          199 |        337 |     0% |
 
-- RCC -O2/-O3 now beats TCC and every other fast compiler on
+- RCC -O2/-O3 now beats TCC and every other fast compiler except FTLC on
   execution speed on Linux (454 ms vs TCC's 548 and ANTCC's 460),
   within 2.3x of GCC -O2 (196 ms), at a fraction of its compile
   time. On Windows, RCC and TCC run at the same speed.
@@ -70,6 +71,11 @@ Linux:
   the execution speedup. CCC is claudes-c-compiler vibe-coded in
   rust, which can compile the kernel.
   XCC and ANTCC are very fast, but cannot compile much.
+- ¹ FTLC 0.4.23 (rysana.com/ftlc) measured in a separate run on a
+  loaded box, where RCC -O2 executed in 500 ms (vs. 388 ms above), so
+  its row is pessimistic. Fastest execution of the fast compilers.
+  It compiles sqlite3.c to an object in 236 ms (no `-shared` support),
+  but rejects the AWFY suite's incompatible function-pointer assignments.
 
 rcc -O2 -time:
 
@@ -157,6 +163,7 @@ Without gcc-bugs, rcc has 0 fails.
 | rcc      | 4847   | 80     | 404     | 98%, 21c/58e/1r failures  |
 | gcc      | 4845   | 244    | 246     | 95%, 96c/41e/5r failures  |
 | ccc      | 4582   | 497    | 251     | 90%, 46c/86e/5r failures  |
+| ftlc     | 4143   | 710    | 540     | 85%, 89c/2r failures      |
 | clang    | 4263   | 826    | 241     | 83%, 112c/40e/3r failures |
 | cake     | 2395   | 2041   | 515     | 53%, 437c/3r failures     |
 | compcert | 1674   | 2525   | 399     | 40%, 2336c/141r failures  |
