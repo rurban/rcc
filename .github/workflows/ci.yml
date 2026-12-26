@@ -23,7 +23,7 @@ jobs:
           - os: windows-latest
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
@@ -45,7 +45,7 @@ jobs:
 
       - name: Install dependencies (Windows)
         if: matrix.os == 'windows-latest'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@v2.35.0
         with:
           msystem: MINGW64
           update: true
@@ -161,7 +161,7 @@ jobs:
 
       - name: Check for source, bench or test changes
         id: changed
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        uses: dorny/paths-filter@v4.0.3
         with:
           filters: |
             sources:
@@ -176,7 +176,7 @@ jobs:
 
       - name: Upload Windows reports
         if: ${{ matrix.os == 'windows-latest' && steps.changed.outputs.sources == 'true' && (success() || failure()) }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-reports
           path: |
@@ -187,7 +187,7 @@ jobs:
 
       - name: Upload macOS reports
         if: ${{ matrix.os == 'macos-latest' && steps.changed.outputs.sources == 'true' && (success() || failure()) }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-reports
           path: |
@@ -198,7 +198,7 @@ jobs:
 
       - name: Upload Linux reports
         if: ${{ matrix.os == 'ubuntu-latest' && steps.changed.outputs.sources == 'true' && (success() || failure()) }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: linux-reports-${{ matrix.cc || 'gcc' }}
           path: |
@@ -221,7 +221,7 @@ jobs:
 
       - name: Upload Windows dist
         if: matrix.os == 'windows-latest' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dist')
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: rcc-windows
           path: |
@@ -230,7 +230,7 @@ jobs:
       - if: startsWith(github.ref, 'refs/tags/') && github.ref == 'refs/heads/main' && matrix.cc != 'clang'
         name: Release
         continue-on-error: true
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@v3.1.1
         with:
           files: |
               rcc-*.tar.gz
@@ -242,7 +242,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
@@ -264,7 +264,7 @@ jobs:
 
       - name: Upload -O2 report
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: o2-report
           path: test_report_o2.md
@@ -275,14 +275,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
 
       - name: Build and test (FreeBSD)
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        uses: vmactions/freebsd-vm@v1.6.1
         with:
           cache-after-prepare: true
           prepare: |
@@ -307,7 +307,7 @@ jobs:
 
       - name: Upload FreeBSD reports
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: freebsd-reports
           path: |
@@ -320,14 +320,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
 
       - name: Build and test (NetBSD)
-        uses: vmactions/netbsd-vm@5957cf330aef2e6ddc63c604364c99ce2e02b91d # v1.5.3
+        uses: vmactions/netbsd-vm@v1.5.3
         with:
           cache-after-prepare: true
           prepare: |
@@ -353,7 +353,7 @@ jobs:
 
       - name: Upload NetBSD reports
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: netbsd-reports
           path: |
@@ -366,14 +366,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
 
       - name: Build and test (OpenBSD)
-        uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
+        uses: vmactions/openbsd-vm@v1.4.9
         with:
           cache-after-prepare: true
           prepare: |
@@ -399,7 +399,7 @@ jobs:
 
       - name: Upload OpenBSD reports
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: openbsd-reports
           path: |
@@ -412,7 +412,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           fetch-depth: 0
@@ -462,6 +462,9 @@ jobs:
 
       - name: Build
         run: make
+
+      - name: Verify actions lockfile
+        uses: github/gh-actions-lock@verify/v0.5.1
 
       - name: Run lint
         run: make lint-changed
