@@ -279,6 +279,16 @@ LDFLAGS += -liconv
 endif
 RCC_LIB = rcc_lib$(SHARED_EXT)
 INST_RCC_LIB = rcc_lib-inst$(SHARED_EXT)
+INST_RCC_LIB_A = rcc_lib-inst.a
+# ELF: rcc_lib.so.$(RCC_LIB_SOVERSION) with an rcc_lib.so symlink; bump on
+# rcc_lib.h ABI changes
+RCC_LIB_SOVERSION = 1
+ifeq ($(SHARED_EXT),.so)
+ifneq ($(shell uname -s),Darwin)
+RCC_LIB_SONAME = $(RCC_LIB).$(RCC_LIB_SOVERSION)
+RCC_LIB_LDFLAGS += -Wl,-soname,$(RCC_LIB_SONAME)
+endif
+endif
 
 all: $(TARGET) $(RUN_TESTS) $(RCC_ALL) $(RCC_LIB) $(LIBDFP_A)
 
@@ -351,6 +361,10 @@ src/preprocess$(INST_OBJ_EXT): src/preprocess.c src/sysinc_paths.h src/gcc_prede
 	$(CC) $(CFLAGS) -c src/preprocess.c -o $@ -DRCC_INCDIR='"$(INCDIR)"' -DRCC_LIBDIR='"$(LIBDIR)"'
 src/main$(INST_OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS)
 	$(CC) $(CFLAGS) -c src/main.c -o $@ -DGCC=\"$(RCC_GCC)\" -DRCC_INCDIR='"$(INCDIR)"' -DRCC_LIBDIR='"$(LIBDIR)"' -DVERSION=\"$(VERSION)\" -DMACHINE=\"$(MACHINE)\"
+# main.c without main(), for the static rcc_lib archive; the helpers only
+# main() uses are unused there
+src/main-lib$(INST_OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS)
+	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-variable -c src/main.c -o $@ -DRCC_NO_MAIN -DGCC=\"$(RCC_GCC)\" -DRCC_INCDIR='"$(INCDIR)"' -DRCC_LIBDIR='"$(LIBDIR)"' -DVERSION=\"$(VERSION)\" -DMACHINE=\"$(MACHINE)\"
 
 run_tests: run_tests.c
 	$(CC) $(CFLAGS) -pthread -o $@ run_tests.c
@@ -482,6 +496,12 @@ $(INST_TARGET): $(INST_OBJS) $(LIBDFP_A)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(INST_TARGET_EXT) $(LIBDFP_A) -lm
 $(INST_RCC_LIB): $(INST_OBJS) src/lib$(OBJ_EXT) $(MINGW_O) $(LIBDFP_A)
 	$(CC) $(CFLAGS) $(RCC_LIB_LDFLAGS) $(LDFLAGS) -o $@ src/lib$(OBJ_EXT) $(INST_TARGET_EXT) $(LIBDFP_A) -lm
+# Static embedding library. lib.o needs main.c's option globals, so it
+# gets main.c built without main(): the embedding program has its own.
+# Link with $(LIBDFP_A) -lm and the libdwarf libs.
+$(INST_RCC_LIB_A): $(INST_OBJS) src/main-lib$(INST_OBJ_EXT) src/lib$(OBJ_EXT)
+	rm -f $@
+	$(AR) rcs $@ src/lib$(OBJ_EXT) $(filter-out src/main$(INST_OBJ_EXT),$(INST_OBJS)) src/main-lib$(INST_OBJ_EXT)
 
 # Rebuild with the installed include path so rcc finds its headers
 # without needing -I after installation.
@@ -501,7 +521,7 @@ else
 	install -m 755 $(INST_TARGET) "$(DESTDIR)$(BINDIR)/rcc" || sudo install -m 755 $(INST_TARGET) "$(DESTDIR)$(BINDIR)/rcc"
 	install -m 644 include/* "$(DESTDIR)$(INCDIR)/"
 	install -m 644 README.md docs/*.md test/tcc_test*.md test_report*.md LICENSE bench/bench_report*.md "$(DESTDIR)$(DOCDIR)/"
-	install -m 644 $(INST_RCC_LIB) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB)"
+	if test -n "$(RCC_LIB_SONAME)"; then install -m 644 $(INST_RCC_LIB) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB_SONAME)" && ln -sf $(RCC_LIB_SONAME) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB)"; else install -m 644 $(INST_RCC_LIB) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB)"; fi
 	install -m 644 $(LIBDFP_A) "$(DESTDIR)$(LIBDIR)/"
 	@if test -n "$(MINGW_O)"; then install -m 644 $(MINGW_O) "$(DESTDIR)$(LIBDIR)/"; fi
 	@if test -n "$(DARWIN_O)"; then install -m 644 $(DARWIN_O) "$(DESTDIR)$(LIBDIR)/"; fi
@@ -566,7 +586,7 @@ leanclean:
 	if command -v git > /dev/null 2>&1 && test -e tinycc/.git; then (cd tinycc && git reset --hard && git clean -dxf tests/tests2); fi
 	if command -v git > /dev/null 2>&1 && test -e c-testsuite/.git; then (cd c-testsuite && git clean -dxf .); fi
 clean:
-	rm -f $(OBJS) $(TARGET) $(RUN_TESTS) $(RCC_LIB) rcc_prof src/sysinc_paths.h src/gcc_predefined.h src/keywords.h.tmp fred.txt *.s qemu*.core test/torture/core.* docs/rcc.1 src/*.obj src/*.darwin.o src/*.arm64.o src/*.musl.o lib/rcc_mingw$(OBJ_EXT) lib/rcc_darwin$(OBJ_EXT) test-tcc-*.summary test-ctest-*.summary test-compliance-*.summary $(INST_TARGET) $(INST_OBJS) $(INST_RCC_LIB)
+	rm -f $(OBJS) $(TARGET) $(RUN_TESTS) $(RCC_LIB) rcc_prof src/sysinc_paths.h src/gcc_predefined.h src/keywords.h.tmp fred.txt *.s qemu*.core test/torture/core.* docs/rcc.1 src/*.obj src/*.darwin.o src/*.arm64.o src/*.musl.o lib/rcc_mingw$(OBJ_EXT) lib/rcc_darwin$(OBJ_EXT) test-tcc-*.summary test-ctest-*.summary test-compliance-*.summary $(INST_TARGET) $(INST_OBJS) $(INST_RCC_LIB) $(INST_RCC_LIB_A) src/main-lib$(INST_OBJ_EXT)
 	if command -v git > /dev/null 2>&1 && test -e tinycc/.git; then (cd tinycc && git reset --hard && git clean -dxf tests/tests2); fi
 	if command -v git > /dev/null 2>&1 && test -e c-testsuite/.git; then (cd c-testsuite && git clean -dxf .); fi
 

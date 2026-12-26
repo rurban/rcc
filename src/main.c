@@ -560,6 +560,9 @@ static bool has_object_magic(const char *path) {
         !memcmp(m, "\x64\x86", 2) || !memcmp(m, "\x64\xaa", 2) || !memcmp(m, "\x4c\x01", 2);
 }
 
+// RCC_NO_MAIN: the copy of this file in the static rcc_lib archive, linked
+// into programs with their own main()
+#ifndef RCC_NO_MAIN
 int main(int argc, char **argv) {
 #ifdef __x86_64__
     // SSE4.2 runtime detection (x86_64 only)
@@ -2097,3 +2100,4 @@ int main(int argc, char **argv) {
     if (opt_E && pp_out != stdout) fclose(pp_out);
     return 0;
 }
+#endif // RCC_NO_MAIN

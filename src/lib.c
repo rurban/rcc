@@ -46,7 +46,7 @@ static char *read_file(char *path) {
 
 struct RCCLib {
     char *out_path; // compiled shared library path
-    char *asm_path; // assembly temp file path
+    char *obj_path; // object temp file path
     void *dlhandle; // dlopen/LoadLibrary handle
     bool compiled; // compile succeeded
 };
@@ -89,22 +89,22 @@ static char *path_basename_noext(const char *path) {
     return name;
 }
 
-// Run the assembler+linker to produce a shared library from assembly.
-static int assemble_and_link(const char *asm_path, const char *out_path,
-                             const char *extra_link_flags) {
+// Link the object file into a shared library.
+static int link_shared(const char *obj_path, const char *out_path,
+                       const char *extra_link_flags) {
     char cmd[4096];
 #ifdef __APPLE__
     snprintf(cmd, sizeof(cmd),
              "cc -shared -o %s -arch arm64 "
              "-Wl,-undefined,dynamic_lookup %s",
-             out_path, asm_path);
+             out_path, obj_path);
 #elif defined(_WIN32)
     snprintf(cmd, sizeof(cmd),
              GCC " -shared -o %s %s -Wl,--export-all-symbols",
-             out_path, asm_path);
+             out_path, obj_path);
 #else
     snprintf(cmd, sizeof(cmd),
-             GCC " -shared -fPIC -o %s %s", out_path, asm_path);
+             GCC " -shared -fPIC -o %s %s", out_path, obj_path);
 #endif
 #ifdef _WIN32
     {
@@ -246,7 +246,7 @@ int rcc_lib_compile_file_ex2(RCCLib *lib, const char *path,
         apply_sanitize_from_ldflags(extra_link_flags);
 
     char *base = path_basename_noext(path);
-    lib->asm_path = build_tmp_path(base, ".s");
+    lib->obj_path = build_tmp_path(base, ".o");
     lib->out_path = build_tmp_path(base,
 #ifdef _WIN32
                                    ".dll"
@@ -291,18 +291,23 @@ int rcc_lib_compile_file_ex2(RCCLib *lib, const char *path,
     // Not gated on optimization level: see main.c's identical call.
     eliminate_unused_static_inline(prog);
 
-    // Redirect stdout to assembly file (restored by caller)
-    if (!freopen(lib->asm_path, "w", stdout)) {
-        fprintf(stderr, "rcc_lib: cannot open %s\n", lib->asm_path);
+    // codegen() assembles in-process (as in main.c): write its object file
+    struct ObjFile *obj = codegen(prog);
+#ifdef _WIN32
+    int wr = coff_write(obj, lib->obj_path);
+#elif defined(__APPLE__)
+    int wr = macho_write(obj, lib->obj_path);
+#else
+    int wr = elf_write(obj, lib->obj_path);
+#endif
+    objfile_free(obj);
+    if (wr != 0) {
+        fprintf(stderr, "rcc_lib: cannot write %s\n", lib->obj_path);
         return -1;
     }
 
-    codegen(prog);
-    fclose(stdout);
-
-
-    // Assemble + link to shared library
-    int ret = assemble_and_link(lib->asm_path, lib->out_path, extra_link_flags);
+    // Link to shared library
+    int ret = link_shared(lib->obj_path, lib->out_path, extra_link_flags);
     if (ret != 0) {
         fprintf(stderr, "rcc_lib: link failed for %s\n", path);
         return ret;
@@ -355,9 +360,9 @@ void rcc_lib_delete(RCCLib *lib) {
 #else
     if (lib->dlhandle) dlclose(lib->dlhandle);
 #endif
-    if (lib->asm_path) {
-        unlink(lib->asm_path);
-        free(lib->asm_path);
+    if (lib->obj_path) {
+        unlink(lib->obj_path);
+        free(lib->obj_path);
     }
     if (lib->out_path) {
         unlink(lib->out_path);

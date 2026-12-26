@@ -11,6 +11,8 @@ lib/rcc_darwin.dylib
 rcc_lib.dll
 rcc_lib.so
 rcc_lib-inst.so
+rcc_lib-inst.a
+rcc_lib.so.1
 lib/libdfp.a
 lib/libdfp.lib
 lib/libdfp-arm64.a

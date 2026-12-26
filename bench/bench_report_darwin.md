@@ -1,113 +1,113 @@
 # Darwin RCC Benchmark Results
 
-_Generated: November 2026_
+_Generated: December 2026_
 
 | Compiler  | Compile (ms) | Execute (ms) | Total (ms) | Spread |
 | :-------- | -----------: | -----------: | ---------: | -----: |
-| RCC       |           27 |          681 |        708 |     7% |
-| RCC -O1   |           28 |          666 |        694 |     3% |
-| RCC -O2   |           29 |          360 |        389 |    20% |
-| RCC -O3   |           30 |          361 |        391 |    13% |
-| TCC       |           23 |          571 |        594 |    73% |
-| GCC -O0   |           65 |          486 |        551 |     9% |
-| GCC -O2   |           92 |          271 |        363 |    24% |
-| Clang -O0 |           53 |          471 |        524 |     9% |
-| Clang -O2 |           81 |          269 |        350 |    10% |
+| RCC       |           51 |          772 |        823 |    43% |
+| RCC -O1   |           51 |          761 |        812 |   119% |
+| RCC -O2   |           40 |          446 |        486 |    40% |
+| RCC -O3   |           49 |          464 |        513 |    24% |
+| TCC       |           38 |          758 |        796 |   115% |
+| GCC -O0   |           90 |          616 |        706 |    64% |
+| GCC -O2   |          135 |          346 |        481 |    97% |
+| Clang -O0 |          106 |          577 |        683 |    31% |
+| Clang -O2 |          138 |          353 |        491 |    36% |
 
 ## Are-We-Fast-Yet Suite (14 benchmarks)
 
 | Compiler  | Compile (ms) | Execute (ms) | Total (ms) | Spread |
 | :-------- | -----------: | -----------: | ---------: | -----: |
-| RCC       |          140 |         5071 |       5211 |     5% |
-| RCC -O1   |          136 |         5038 |       5174 |    30% |
-| RCC -O2   |          194 |         2245 |       2439 |    17% |
-| RCC -O3   |          207 |         2458 |       2665 |    42% |
-| TCC       |          118 |         3780 |       3898 |   134% |
-| GCC -O0   |          465 |         3085 |       3550 |    34% |
-| GCC -O2   |          784 |         1747 |       2531 |     2% |
-| Clang -O0 |          449 |         3190 |       3639 |     6% |
-| Clang -O2 |          779 |         1740 |       2519 |    10% |
+| RCC       |          192 |         6718 |       6910 |    50% |
+| RCC -O1   |          227 |         5759 |       5986 |    22% |
+| RCC -O2   |          259 |         2804 |       3063 |    88% |
+| RCC -O3   |          192 |         3234 |       3426 |    28% |
+| TCC       |          144 |         5602 |       5746 |   134% |
+| GCC -O0   |          605 |         4331 |       4936 |    49% |
+| GCC -O2   |         1200 |         2358 |       3558 |    42% |
+| Clang -O0 |          827 |         4594 |       5421 |    31% |
+| Clang -O2 |         1195 |         2596 |       3791 |    28% |
 
 ## RCC Substep Timing
 
 ```
 RCC:
-  preprocess  bench.c       :    583 us
-  parse       bench.c       :    137 us
+  preprocess  bench.c       :    745 us
+  parse       bench.c       :    154 us
   typecheck   bench.c       :      4 us
-  codegen     bench.c       :    137 us
-  link        bench_rcc     :  23107 us
+  codegen     bench.c       :    187 us
+  link        bench_rcc     :  26139 us
 
 RCC -O1:
-  preprocess  bench.c       :    590 us
-  parse       bench.c       :    158 us
-  typecheck   bench.c       :      3 us
-  opt         bench.c       :     49 us
-  codegen     bench.c       :    145 us
-  link        bench_o1      :  21963 us
+  preprocess  bench.c       :    592 us
+  parse       bench.c       :    165 us
+  typecheck   bench.c       :      4 us
+  opt         bench.c       :     52 us
+  codegen     bench.c       :    140 us
+  link        bench_o1      :  24905 us
 
 RCC -O2:
-  preprocess  bench.c       :    562 us
-  parse       bench.c       :    136 us
-  typecheck   bench.c       :      3 us
-  opt         bench.c       :     50 us
-  codegen     bench.c       :   1460 us
-  link        bench_o2      :  23165 us
+  preprocess  bench.c       :    587 us
+  parse       bench.c       :    164 us
+  typecheck   bench.c       :      4 us
+  opt         bench.c       :     55 us
+  codegen     bench.c       :   1535 us
+  link        bench_o2      :  25184 us
 
 RCC -O3:
-  preprocess  bench.c       :    536 us
-  parse       bench.c       :    138 us
+  preprocess  bench.c       :    624 us
+  parse       bench.c       :    155 us
   typecheck   bench.c       :      4 us
-  opt         bench.c       :     48 us
-  codegen     bench.c       :   1454 us
-  link        bench_o3      :  22079 us
+  opt         bench.c       :     50 us
+  codegen     bench.c       :   1651 us
+  link        bench_o3      :  26118 us
 ```
 
 ## RCC Substep Timing -- sqlite3.c
 
 ```
 RCC:
-  preprocess  sqlite3.c     : 200346 us
-  parse       sqlite3.c     :  53486 us
-  typecheck   sqlite3.c     :  12806 us
-  codegen     sqlite3.c     : 106114 us
-  link        sqlite3.so    :  33284 us
+  preprocess  sqlite3.c     : 243062 us
+  parse       sqlite3.c     : 128275 us
+  typecheck   sqlite3.c     :  25973 us
+  codegen     sqlite3.c     : 234007 us
+  link        sqlite3.so    :  48215 us
 
 RCC -O1:
-  preprocess  sqlite3.c     : 199249 us
-  parse       sqlite3.c     :  53080 us
-  typecheck   sqlite3.c     :  10819 us
-  opt         sqlite3.c     :  43269 us
-  codegen     sqlite3.c     : 124988 us
-  link        sqlite3.so    :  35057 us
+  preprocess  sqlite3.c     : 263753 us
+  parse       sqlite3.c     :  71068 us
+  typecheck   sqlite3.c     :  18042 us
+  opt         sqlite3.c     :  55319 us
+  codegen     sqlite3.c     : 139295 us
+  link        sqlite3.so    :  40708 us
 
 RCC -O2:
-  preprocess  sqlite3.c     : 194224 us
-  parse       sqlite3.c     :  57095 us
-  typecheck   sqlite3.c     :  13051 us
-  opt         sqlite3.c     :  54291 us
-  codegen     sqlite3.c     : 925739 us
-  link        sqlite3.so    :  25840 us
+  preprocess  sqlite3.c     : 288370 us
+  parse       sqlite3.c     :  71252 us
+  typecheck   sqlite3.c     :  13068 us
+  opt         sqlite3.c     :  59662 us
+  codegen     sqlite3.c     : 1039123 us
+  link        sqlite3.so    :  30193 us
 
 RCC -O3:
-  preprocess  sqlite3.c     : 224310 us
-  parse       sqlite3.c     :  52809 us
-  typecheck   sqlite3.c     :  10659 us
-  opt         sqlite3.c     :  53932 us
-  codegen     sqlite3.c     : 965956 us
-  link        sqlite3.so    :  29446 us
+  preprocess  sqlite3.c     : 268399 us
+  parse       sqlite3.c     :  73370 us
+  typecheck   sqlite3.c     :  15515 us
+  opt         sqlite3.c     :  69165 us
+  codegen     sqlite3.c     : 1194093 us
+  link        sqlite3.so    :  39081 us
 ```
 
 ## Large File Compile-Only (sqlite3.c)
 
 | Compiler  | Compile (ms) | Spread |
 | :-------- | -----------: | -----: |
-| RCC       |       438 ms |    18% |
-| RCC -O1   |       434 ms |    10% |
-| RCC -O2   |      1146 ms |     0% |
-| RCC -O3   |      1136 ms |    26% |
-| TCC       |        86 ms |    11% |
-| GCC -O0   |       931 ms |     1% |
-| GCC -O2   |      8677 ms |     3% |
-| Clang -O0 |       915 ms |     0% |
-| Clang -O2 |      8541 ms |     0% |
+| RCC       |       879 ms |    52% |
+| RCC -O1   |       808 ms |     2% |
+| RCC -O2   |      1982 ms |     2% |
+| RCC -O3   |      2016 ms |     0% |
+| TCC       |       178 ms |     0% |
+| GCC -O0   |      1381 ms |     6% |
+| GCC -O2   |     12387 ms |    17% |
+| Clang -O0 |      1242 ms |     5% |
+| Clang -O2 |     12842 ms |     3% |

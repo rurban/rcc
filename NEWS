@@ -12,6 +12,12 @@ complete list of changes see the git log.
   and decimal elements of static arrays and structs were rejected;
   they are now folded at compile time.
 
+  rcc_lib, the embedding library: compiling produced an empty shared
+  object, so rcc_lib_get_symbol() found nothing, and it closed the
+  caller's stdout. It is now versioned (rcc_lib.so.1, with an
+  rcc_lib.so symlink), and `make rcc_lib-inst.a` builds a static
+  archive.
+
 * Changes in v1.2.5 (2026-12-26) (Reini Urban)
 
   Unicode identifiers are normalized to NFC: canonically equivalent
