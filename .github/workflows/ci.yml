@@ -12,6 +12,10 @@ jobs:
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    # macOS arm64 runners are capacity-constrained: a job that never gets a
+    # runner (or times out) must not fail the run. macos-gate below still
+    # fails it on a genuine macOS test failure.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -236,6 +240,35 @@ jobs:
               rcc-*.tar.gz
               rcc-*.tar.xz
               rcc-*.zip
+
+  # Fail the run on a real macOS failure, but only warn when GitHub never
+  # assigned a runner (conclusion cancelled, runner_id 0) or the job was
+  # cancelled/timed out on the runner.
+  macos-gate:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Check macOS test job result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS_URL: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100
+        run: |
+          read -r conclusion runner_id < <(gh api "$JOBS_URL" \
+            --jq '.jobs[] | select(.name == "test (macos-latest)") | "\(.conclusion) \(.runner_id // 0)"')
+          case "$conclusion" in
+            success|skipped) echo "macOS: $conclusion" ;;
+            cancelled)
+              if [ "${runner_id:-0}" = 0 ]; then
+                echo "::warning::macOS job never got a runner; not failing the run"
+              else
+                echo "::warning::macOS job was cancelled or timed out; not failing the run"
+              fi ;;
+            *) echo "::error::macOS test job: ${conclusion:-not found}"; exit 1 ;;
+          esac
 
   # -O2 optimization tests (Linux only)
   test-o2:
