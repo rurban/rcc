@@ -4,6 +4,7 @@
 // values, C conversions, pointer arithmetic, and calls with stack arguments.
 // Each helper is checked against a value computed by hand/gcc; any mismatch
 // returns a distinct nonzero code.
+#include <limits.h>
 #include <stddef.h>
 
 // The outer counter `i` and the invariant `n` are never written by the inner
@@ -93,7 +94,8 @@ int main(void) {
     if (loops_flow(10) != 3710) return 2;
     if (ptr_arith(a, 5) != 14005) return 3;
     if (narrow(0x1ff) != 2553) return 4;
-    if (narrow(-129) != 65273) return 5;
+    // c2 = (char)128: -128 with signed plain char, 128 with unsigned (aarch64 Linux)
+    if (narrow(-129) != (CHAR_MIN < 0 ? 65273 : 65529)) return 5;
     if (fconv(-3.75) != -27L) return 6;
     if (fconv(1234.5) != 18512L) return 7;
     if (logic(0, 5, 2) != 162) return 8;

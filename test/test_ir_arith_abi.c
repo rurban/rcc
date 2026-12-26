@@ -8,6 +8,7 @@
 // Regenerate the table (with a reference compiler): compile with -DIR_ARITH_GEN, run, paste the
 // printed lines into `expected`. Compile with -DIR_AGG_EXOTIC as well to also run the aggregate
 // placements the AST backend of some targets gets wrong (the last table entry).
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -43,9 +44,15 @@ static const uint64_t expected[] = {
     0xf63a385fe53ca023ULL, // ext
     0x173772451e93a0f9ULL, // fp
     0x14c94e43832739dfULL, // calls
+#if CHAR_MIN == 0 // plain char is unsigned (aarch64/arm/ppc/s390x Linux): the char fields differ
+    0x44ae81e02faa3106ULL, // frames
+    0xbf40e075f7556f1dULL, // aggregates
+    0x2f638a0f63e1d1e8ULL, // aggregates_exotic
+#else
     0xaaed1b2706a37706ULL, // frames
     0xd7411ccca114301dULL, // aggregates
     0xcc0d5c2973322dfdULL, // aggregates_exotic
+#endif
 };
 #define CHECK(name) \
     do { \
