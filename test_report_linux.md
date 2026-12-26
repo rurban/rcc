@@ -2,7 +2,7 @@
 
 **Platform**: Linux x86_64
 
-Generated: December 26 2026 18:37
+Generated: December 27 2026 10:14
 
 ## Overall Summary
 
@@ -46,7 +46,7 @@ Generated: December 26 2026 18:37
 - **Passed**: 3605
 - **Failed**: 0
 - **Skipped**: 354
-- **Dg-error Tests**: 36/36 passed, 0 failed
+- **Dg-error Tests**: 37/37 passed, 0 failed
 - **Pass Rate (excl. skip)**: 99%
 
 ## GCC Bugs
