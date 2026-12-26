@@ -1142,6 +1142,14 @@ static void add_type_internal(Node *node) {
                 insert_arith_cast(&node->lhs, node->ty);
             if (is_integer(node->rhs->ty))
                 insert_arith_cast(&node->rhs, node->ty);
+        } else if (is_decimal(node->ty)) {
+            // Like ND_ADD/ND_SUB: the BID runtime helpers take both operands
+            // in the result's encoding, so an integer or narrower decimal
+            // operand must be converted first (`x * 2` read 2 as raw BID).
+            if (node->lhs->ty != node->ty)
+                insert_arith_cast(&node->lhs, node->ty);
+            if (node->rhs->ty != node->ty)
+                insert_arith_cast(&node->rhs, node->ty);
         } else if (is_integer(node->ty)) {
             if (node->ty->size > node->lhs->ty->size)
                 insert_arith_cast(&node->lhs, node->ty);
@@ -1286,6 +1294,13 @@ static void add_type_internal(Node *node) {
                 if (is_integer(lty))
                     insert_arith_cast(&node->lhs, cmp_ty);
                 if (is_integer(rty))
+                    insert_arith_cast(&node->rhs, cmp_ty);
+            } else if (is_decimal(cmp_ty)) {
+                // compare both in the common decimal encoding (an int or a
+                // narrower decimal operand isn't a BID value of cmp_ty)
+                if (lty != cmp_ty)
+                    insert_arith_cast(&node->lhs, cmp_ty);
+                if (rty != cmp_ty)
                     insert_arith_cast(&node->rhs, cmp_ty);
             } else if (is_integer(cmp_ty) || is_complex(cmp_ty)) {
                 if (cmp_ty->size > lty->size)

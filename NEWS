@@ -2,6 +2,16 @@ This is the NEWS file for RCC, the Regoshi C Compiler. It summarizes
 user-visible changes for each release, most recent first. For the
 complete list of changes see the git log.
 
+* Changes in v1.2.6 (????-??-??) (Reini Urban)
+
+  _Decimal32/64/128 fixes: multiplying, dividing or comparing a decimal
+  with an integer (x * 2, x < 2) used the integer's bits as a decimal
+  value; compound assignments (x *= 2), ?: with a decimal result,
+  ++/-- and the value of a decimal assignment were wrong. Decimal
+  static initializers with arithmetic (7.5DD * 2) were silently zero,
+  and decimal elements of static arrays and structs were rejected;
+  they are now folded at compile time.
+
 * Changes in v1.2.5 (2026-12-26) (Reini Urban)
 
   Unicode identifiers are normalized to NFC: canonically equivalent

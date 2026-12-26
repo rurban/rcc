@@ -1190,6 +1190,7 @@ static void gen_flonum_branch_if_zero_preloaded(size_t *fwd_off, const char *sha
 static void gen_flonum_branch_if_nonzero_preloaded(const char *label);
 static void gen_flonum_truthiness(VReg r);
 static void gen_int128_branch_if_zero(VReg addr, bool keep_addr, size_t *fwd_off, const char *shared_label);
+static void gen_cond_branch_inv(Node *cond, size_t *fwd_off, const char *shared_label);
 
 static void emit_bitint_bits_arg(int bits);
 static void emit_bitint_addr_arg(VReg r, int n);
@@ -1430,14 +1431,69 @@ static VReg gen_decimal(Node *node) {
         return gen_addr(node);
     }
 
-    case ND_DEREF:
-        return gen(node->lhs);
+    case ND_DEREF: {
+        // decimal128 is slot-based: the address is the value. decimal32/64
+        // must load the BID bits like ND_LVAR (compound assignments read
+        // their target through `*tmp`).
+        VReg addr = gen(node->lhs);
+        if (is128) return addr;
+        VReg r = alloc_reg();
+#ifdef ARCH_ARM64
+        asm_ldr_reg_off(cg_sec, r, addr, ty->size, 0); // ldr w/x{r}, [addr]
+#else
+        asm_mov_mem_reg(cg_sec, r, addr, ty->size); // movl/movq (addr), %r
+#endif
+        free_reg(addr);
+        return r;
+    }
 
     case ND_COMMA:
     case ND_CHAIN: {
         int r = gen(node->lhs);
         if (r >= 0) free_reg(r);
         return gen_decimal(node->rhs);
+    }
+
+    case ND_COND: {
+        // decimal128 goes through gen_int128's slot-based ND_COND (default
+        // below); decimal32/64 values live in a GP register.
+        if (is128) return gen_int128(node);
+        long long condval;
+        if (eval_const_expr(node->cond, &condval))
+            return gen_decimal(condval ? node->then : node->els);
+        int c = ++rcc_label_count;
+        const char *else_label = format(".L.dcond_else.%d", c);
+        const char *end_label = format(".L.dcond_end.%d", c);
+        gen_cond_branch_inv(node->cond, NULL, else_label);
+        VReg dst = alloc_reg();
+        VReg t = gen_decimal(node->then);
+        asm_mov_reg_reg(cg_sec, dst, t, 8);
+        free_reg(t);
+        emit_jmp_fixup(cg_sec, end_label);
+        cg_def_label(else_label);
+        VReg e = gen_decimal(node->els);
+        asm_mov_reg_reg(cg_sec, dst, e, 8);
+        free_reg(e);
+        cg_def_label(end_label);
+        return dst;
+    }
+
+    case ND_STMT_EXPR: {
+        if (is128) return gen_int128(node);
+        VReg result = R_NONE;
+        for (Node *n = node->body; n; n = n->next) {
+            if (node->stmt_expr_result && n->kind == ND_EXPR_STMT && n->lhs == node->stmt_expr_result) {
+                result = gen_decimal(node->stmt_expr_result);
+            } else {
+                VReg r = gen(n);
+                if (r != -1) free_reg(r);
+            }
+        }
+        if (result == R_NONE) {
+            result = alloc_reg();
+            asm_mov_imm(cg_sec, result, 8, 0);
+        }
+        return result;
     }
 
     case ND_ASSIGN: {
@@ -1453,8 +1509,9 @@ static VReg gen_decimal(Node *node) {
 #else
         asm_mov_reg_mem(cg_sec, rhs, lhs, ty->size); // movl/movq %rhs, (lhs)
 #endif
-        free_reg(rhs);
-        return lhs;
+        // the assignment's value is the stored BID bits, not the address
+        free_reg(lhs);
+        return rhs;
     }
     case ND_CAST: {
         Type *from = node->lhs->ty;
@@ -8085,6 +8142,9 @@ static VReg widen_to_int128(VReg val, bool is_unsigned) {
 static VReg gen_to_int128(Node *operand) {
     if (operand->ty && operand->ty->kind == TY_INT128)
         return gen_int128(operand);
+    // already a 16-byte slot (the int128/decimal128 ND_COND branch copy)
+    if (operand->ty && operand->ty->kind == TY_DECIMAL128)
+        return gen_decimal(operand);
     int val = gen(operand);
     Type *ty = operand->ty ? operand->ty : ty_llong;
     // Extend to 64-bit first if narrower

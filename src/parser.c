@@ -18,6 +18,20 @@ extern BID_UINT128 __bid128_from_string(char *);
 extern unsigned long long __bid64_to_bid32(unsigned long long);
 extern unsigned long long __bid64_from_int64(long long);
 extern BID_UINT128 __bid64_to_bid128(unsigned long long);
+extern unsigned long long __bid32_to_bid64(unsigned long long);
+extern BID_UINT128 __bid32_to_bid128(unsigned long long);
+extern unsigned long long __bid128_to_bid64(BID_UINT128);
+extern unsigned long long __bid128_to_bid32(BID_UINT128);
+extern BID_UINT128 __bid128_from_int64(long long);
+extern unsigned long long __bid64_add(unsigned long long, unsigned long long);
+extern unsigned long long __bid64_sub(unsigned long long, unsigned long long);
+extern unsigned long long __bid64_mul(unsigned long long, unsigned long long);
+extern unsigned long long __bid64_div(unsigned long long, unsigned long long);
+extern BID_UINT128 __bid128_add(BID_UINT128, BID_UINT128);
+extern BID_UINT128 __bid128_sub(BID_UINT128, BID_UINT128);
+extern BID_UINT128 __bid128_mul(BID_UINT128, BID_UINT128);
+extern BID_UINT128 __bid128_div(BID_UINT128, BID_UINT128);
+extern BID_UINT128 __bid128_negate(BID_UINT128);
 #endif
 
 typedef struct VarAttr VarAttr;
@@ -3240,6 +3254,88 @@ static bool eval_const_addr_expr(Node *node, long long *val) {
     }
 }
 
+#ifndef __MUSL__
+// Convert BID bits `v` of decimal kind `from` to decimal kind `to`.
+static BID_UINT128 dec_convert(TypeKind from, TypeKind to, BID_UINT128 v) {
+    BID_UINT128 r = {{0, 0}};
+    if (from == to) return v;
+    if (to == TY_DECIMAL128)
+        return from == TY_DECIMAL32 ? __bid32_to_bid128(v.w[0]) : __bid64_to_bid128(v.w[0]);
+    if (to == TY_DECIMAL64)
+        r.w[0] = from == TY_DECIMAL32 ? __bid32_to_bid64(v.w[0]) : __bid128_to_bid64(v);
+    else
+        r.w[0] = from == TY_DECIMAL64 ? __bid64_to_bid32(v.w[0]) : __bid128_to_bid32(v);
+    return r;
+}
+
+// Fold a constant expression to BID bits of decimal type `ty` (C23 6.6:
+// decimal arithmetic constants), evaluating each operation in its own
+// decimal type like the runtime __bid_* calls do (_Decimal32 through
+// _Decimal64, as libgcc's bid_*sd3). Integer constant operands convert
+// via from_int64. Returns false for anything else (binary floating
+// constants, non-constants).
+static bool eval_const_dec(Node *node, Type *ty, BID_UINT128 *out) {
+    if (!node || !node->ty)
+        return false;
+    TypeKind nk = node->ty->kind;
+    BID_UINT128 v = {{0, 0}};
+    if (!is_decimal(node->ty)) {
+        long long iv;
+        if (!is_integer(node->ty) || !eval_const_expr(node, &iv))
+            return false;
+        *out = dec_convert(TY_DECIMAL128, ty->kind, __bid128_from_int64(iv));
+        return true;
+    }
+    switch (node->kind) {
+    case ND_NUM:
+        v.w[0] = (unsigned long long)node->val;
+        v.w[1] = nk == TY_DECIMAL128 ? (unsigned long long)node->val2 : 0;
+        break;
+    case ND_CAST:
+        if (!eval_const_dec(node->lhs, node->ty, &v))
+            return false;
+        break;
+    case ND_NEG:
+        if (!eval_const_dec(node->lhs, node->ty, &v))
+            return false;
+        if (nk == TY_DECIMAL128)
+            v = __bid128_negate(v);
+        else
+            v.w[0] ^= nk == TY_DECIMAL64 ? 1ULL << 63 : 1ULL << 31;
+        break;
+    case ND_ADD:
+    case ND_SUB:
+    case ND_MUL:
+    case ND_DIV: {
+        BID_UINT128 a, b;
+        if (!eval_const_dec(node->lhs, node->ty, &a) || !eval_const_dec(node->rhs, node->ty, &b))
+            return false;
+        int k = node->kind;
+        if (nk == TY_DECIMAL128) {
+            v = k == ND_ADD ? __bid128_add(a, b) : k == ND_SUB ? __bid128_sub(a, b)
+                : k == ND_MUL                                  ? __bid128_mul(a, b)
+                                                               : __bid128_div(a, b);
+            break;
+        }
+        if (nk == TY_DECIMAL32) {
+            a.w[0] = __bid32_to_bid64(a.w[0]);
+            b.w[0] = __bid32_to_bid64(b.w[0]);
+        }
+        v.w[0] = k == ND_ADD ? __bid64_add(a.w[0], b.w[0]) : k == ND_SUB ? __bid64_sub(a.w[0], b.w[0])
+            : k == ND_MUL                                                ? __bid64_mul(a.w[0], b.w[0])
+                                                                         : __bid64_div(a.w[0], b.w[0]);
+        if (nk == TY_DECIMAL32)
+            v.w[0] = __bid64_to_bid32(v.w[0]);
+        break;
+    }
+    default:
+        return false;
+    }
+    *out = dec_convert(nk, ty->kind, v);
+    return true;
+}
+#endif
+
 // Fold `node` to a compile-time-constant integer if possible; returns
 // false (val untouched) for anything not statically foldable (e.g. a
 // runtime variable read). Used throughout for array sizes, enum values,
@@ -5378,12 +5474,39 @@ static void queue_vm_typeof_eval(Node *node, Token *tok) {
     }
 }
 
+static Node *to_assign(Node *binary);
+
+// ++/-- on a _Decimal32/64/128: codegen's INC/DEC nodes add an integer
+// delta to the raw bits, so desugar to decimal arithmetic (an __bid_add/sub
+// call). Prefix is `x += 1`; postfix keeps the old value without
+// re-evaluating the lvalue: (p = &x, old = *p, *p = old + 1, old).
+static Node *decimal_incdec(Node *lhs, bool is_inc, bool is_post, Token *tok) {
+    int op = is_inc ? ND_ADD : ND_SUB;
+    if (!is_post)
+        return to_assign(new_binary(op, lhs, new_num(1, tok), tok));
+    Type *ty = lhs->ty;
+    LVar *p = new_var("", pointer_to(ty), true);
+    LVar *old = new_var("", ty, true);
+    Node *set_p = new_binary(ND_ASSIGN, new_var_node(p, tok), new_unary(ND_ADDR, lhs, tok), tok);
+    Node *set_old = new_binary(ND_ASSIGN, new_var_node(old, tok),
+                               new_unary(ND_DEREF, new_var_node(p, tok), tok), tok);
+    Node *store = new_binary(ND_ASSIGN, new_unary(ND_DEREF, new_var_node(p, tok), tok),
+                             new_binary(op, new_var_node(old, tok), new_num(1, tok), tok), tok);
+    return new_binary(ND_COMMA, set_p,
+                      new_binary(ND_COMMA, set_old,
+                                 new_binary(ND_COMMA, store, new_var_node(old, tok), tok), tok),
+                      tok);
+}
+
 // ++/-- on a pointer to a VLA must advance by the runtime element size.
 // Codegen's INC/DEC nodes use a compile-time delta, so desugar to
 // assignment form and let ND_ADD's runtime VLA scaling handle it.
-// Returns NULL when lhs is not a pointer-to-VLA (caller keeps INC/DEC).
+// Decimal operands are desugared by decimal_incdec() above.
+// Returns NULL when lhs is neither (caller keeps INC/DEC).
 static Node *vla_ptr_incdec(Node *lhs, bool is_inc, bool is_post, Token *tok) {
     check_type(lhs);
+    if (lhs->ty && is_decimal(lhs->ty))
+        return decimal_incdec(lhs, is_inc, is_post, tok);
     if (!lhs->ty || lhs->ty->kind != TY_PTR || !lhs->ty->base || lhs->ty->base->kind != TY_VLA)
         return NULL;
     Node *rd = arena_alloc(sizeof(Node));
@@ -8403,6 +8526,21 @@ static Token *global_init_one(Token *tok, LVar *var, Type *ty, int offset) {
             speculative_fold_failed = true;
         return tok;
     }
+#ifndef __MUSL__
+    if (is_decimal(ty)) {
+        BID_UINT128 bits;
+        if (eval_const_dec(node, ty, &bits)) {
+            ensure_init_size(var, offset, ty->size);
+            memcpy(var->init_data + offset, bits.w, ty->size);
+            return tok;
+        }
+        if (!var->is_local && !in_speculative_const_fold)
+            error_tok(tok, "expected constant expression in initializer");
+        else if (in_speculative_const_fold)
+            speculative_fold_failed = true;
+        return tok;
+    }
+#endif
     if (is_flonum(ty)) {
         double fv = 0;
         if (eval_double_const_expr(node, &fv)) {
@@ -15494,35 +15632,21 @@ static void global_initializer_impl(Token **rest, Token *tok, LVar *var) {
         }
 
 
-        // _Decimal32/64/128: the literal was folded to BID bits at parse
-        // time (node->val low word, node->val2 high word for decimal128).
-        // Write the raw bits into init_data (all sizes; decimal128 needs
-        // both words — init_val alone would truncate it to 8 bytes). An
-        // integer constant initializer (e.g. `_Decimal64 d = 3;`) is
-        // converted through the BID runtime's int->decimal helpers.
+        // _Decimal32/64/128: fold the constant initializer (decimal
+        // literals, integer constants, decimal arithmetic and casts on
+        // them) to BID bits of the variable's type through the linked
+        // libbid. Write the raw bits into init_data (decimal128 needs
+        // both words — init_val alone would truncate it to 8 bytes).
         if (is_decimal(var->ty)) {
             int sz = var->ty->size;
             unsigned long long lo = 0, hi = 0;
-            if (node && node->kind == ND_NUM && is_decimal(node->ty)) {
-                lo = (unsigned long long)node->val;
-                hi = (unsigned long long)node->val2;
-            } else {
 #ifndef __MUSL__
-                // int/float constant -> decimal via the linked libbid.
-                long long iv = 0;
-                if (eval_const_expr(node, &iv)) {
-                    if (var->ty->kind == TY_DECIMAL128) {
-                        BID_UINT128 r = __bid64_to_bid128(__bid64_from_int64(iv));
-                        lo = r.w[0];
-                        hi = r.w[1];
-                    } else if (var->ty->kind == TY_DECIMAL64) {
-                        lo = __bid64_from_int64(iv);
-                    } else {
-                        lo = (unsigned long long)__bid64_to_bid32(__bid64_from_int64(iv));
-                    }
-                }
+            BID_UINT128 bits;
+            if (!eval_const_dec(node, var->ty, &bits))
+                error_tok(node ? node->tok : tok, "initializer element is not a decimal constant");
+            lo = bits.w[0];
+            hi = bits.w[1];
 #endif
-            }
             var->has_init = true;
             var->init_data = arena_alloc(sz);
             var->init_size = sz;
