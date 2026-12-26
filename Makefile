@@ -537,27 +537,23 @@ else
 endif
 	rm -rf rcc-$(DISTVER)-src
 
+# Check a release can be cut, without tagging or pushing: clean signed
+# main, NEWS dated today, free tag, dist archives that build, GPG key
+# and gh login. See tools/release-check.sh. Usage:
+# make release-check VERSION=v1.2.5
+release-check: dist
+	tools/release-check.sh $(VERSION)
+
 # Cut and publish a signed release. Builds the dist archives (VERSION
 # must be given explicitly, e.g. VERSION=v1.2.1, since the default
 # git-describe VERSION won't match a NEWS heading until tagged), runs
 # the same release-readiness checks CPAN modules use -- clean tree,
 # correct branch, GPG-signed HEAD commit -- (see
 # ~/Perl/Cpanel-JSON-XS/Makefile.PL's `release` target) plus
-# test/news-check.sh, then hands off to tools/mk-release.sh for
-# tag/push/CI-wait/sign/GH-release. Usage: make release VERSION=v1.2.1
-release: dist
-	if test "$(shell git rev-parse --abbrev-ref HEAD)" != "main" || \
-           test "$(shell git diff --raw)" != "" || \
-           test "$(shell git diff --cached --raw)" != "" ; then \
-          echo 'You are not on a clean main branch, aborting.'; \
-          exit 1; \
-	fi
-	if test "$(shell git log -1 --pretty=%G?)" != "G" && \
-           test "$(shell git log -1 --pretty=%G?)" != "U" ; then \
-          echo 'HEAD commit is not GPG-signed (git commit -S), aborting.'; \
-          exit 1; \
-	fi
-	test/news-check.sh $(VERSION)
+# test/news-check.sh (all in release-check), then hands off to
+# tools/mk-release.sh for tag/push/CI-wait/sign/GH-release.
+# Usage: make release VERSION=v1.2.1
+release: release-check
 	tools/mk-release.sh $(VERSION)
 
 leanclean:
@@ -576,7 +572,7 @@ clean:
 TAGS: $(SRCS) src/rcc.h
 	etags -a --language=c src/*.c src/*.h
 
-.PHONY: all clean leanclean test check check-full check-torture check-all test-all
+.PHONY: all clean leanclean test check check-full check-torture check-all test-all release-check release
 .PHONY: test-full test-torture test-unit check-unit test-compliance check-compliance test-ctest check-ctest test-link check-link
 .PHONY: test-o2 check-o2
 .PHONY: test-thirdparty check-thirdparty thirdparty-list
