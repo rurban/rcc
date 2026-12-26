@@ -563,16 +563,12 @@ release: release-check
 
 leanclean:
 	rm -f src/sysinc_paths.h src/gcc_predefined.h fred.txt qemu*.core test/torture/core.*
-	if command -v git > /dev/null 2>&1; then \
-	  cd tinycc && git reset --hard && git clean -dxf tests/tests2 && cd ..; \
-	  cd c-testsuite && git clean -dxf . && cd ..; \
-	fi
+	if command -v git > /dev/null 2>&1 && test -e tinycc/.git; then (cd tinycc && git reset --hard && git clean -dxf tests/tests2); fi
+	if command -v git > /dev/null 2>&1 && test -e c-testsuite/.git; then (cd c-testsuite && git clean -dxf .); fi
 clean:
 	rm -f $(OBJS) $(TARGET) $(RUN_TESTS) $(RCC_LIB) rcc_prof src/sysinc_paths.h src/gcc_predefined.h src/keywords.h.tmp fred.txt *.s qemu*.core test/torture/core.* docs/rcc.1 src/*.obj src/*.darwin.o src/*.arm64.o src/*.musl.o lib/rcc_mingw$(OBJ_EXT) lib/rcc_darwin$(OBJ_EXT) test-tcc-*.summary test-ctest-*.summary test-compliance-*.summary $(INST_TARGET) $(INST_OBJS) $(INST_RCC_LIB)
-	if command -v git > /dev/null 2>&1; then \
-	  cd tinycc && git reset --hard && git clean -dxf tests/tests2 && cd ..; \
-	  cd c-testsuite && git clean -dxf . && cd ..; \
-	fi
+	if command -v git > /dev/null 2>&1 && test -e tinycc/.git; then (cd tinycc && git reset --hard && git clean -dxf tests/tests2); fi
+	if command -v git > /dev/null 2>&1 && test -e c-testsuite/.git; then (cd c-testsuite && git clean -dxf .); fi
 
 TAGS: $(SRCS) src/rcc.h
 	etags -a --language=c src/*.c src/*.h
