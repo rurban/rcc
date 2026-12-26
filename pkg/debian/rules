@@ -1,0 +1,39 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+include /usr/share/dpkg/architecture.mk
+include /usr/share/dpkg/buildflags.mk
+include /usr/share/dpkg/pkg-info.mk
+
+# compiler-private headers and runtime next to rcc_lib.so, like gcc's
+RCC_LIBDIR = /usr/lib/$(DEB_HOST_MULTIARCH)/rcc
+# Debian's libdwarf-dev has no producer library (libdwarfp): -g uses rcc's
+# built-in DWARF emitter, and -g3 full debug info is not available.
+RCC_MAKE = CC=gcc PKG_CFLAGS="$(CFLAGS) $(CPPFLAGS)" LDFLAGS="$(LDFLAGS)" \
+	VERSION=v$(DEB_VERSION_UPSTREAM) HAVE_LIBDWARF=0 \
+	PREFIX=/usr LIBDIR=$(RCC_LIBDIR) INCDIR=$(RCC_LIBDIR)/include \
+	DOCDIR=/usr/share/doc/rcc
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	dh_auto_build -- $(RCC_MAKE) all rcc-inst rcc_lib-inst.so
+
+override_dh_auto_install:
+	$(MAKE) $(RCC_MAKE) DESTDIR=$(CURDIR)/debian/rcc install
+	# in debian/copyright
+	rm debian/rcc/usr/share/doc/rcc/LICENSE
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	# the tinycc and c-testsuite submodules are not in the release tarball
+	./run_tests ./rcc --unit-tests --parallel
+	./run_tests ./rcc --compliance --parallel
+	./test/test-link.sh ./rcc
+	# skips itself on arm64
+	./test/test-g3.sh ./rcc
+endif
+
+# the reports and docs are read as markdown, keep them uncompressed
+override_dh_compress:
+	dh_compress -X.md

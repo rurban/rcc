@@ -1,0 +1,8 @@
+rcc (1.2.5-1) unstable; urgency=medium
+
+  * Initial release.
+  * Native arm64 build as rcc, unsigned plain char in the IR tests,
+    the unit test compile timeout and the _Decimal integer operand
+    fixes from upstream.
+
+ -- Reini Urban <rurban@cpan.org>  Sat, 26 Dec 2026 18:00:00 +0100

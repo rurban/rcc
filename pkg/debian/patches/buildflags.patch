@@ -1,0 +1,25 @@
+Description: use the Debian build flags, never -march=native
+Forwarded: not-needed
+Author: Reini Urban <rurban@cpan.org>
+---
+--- a/Makefile
++++ b/Makefile
+@@ -1,6 +1,6 @@
+ # SPDX-License-Identifier: LGPL-2.1-or-later
+ CC     := gcc
+-CFLAGS = -std=c11 -Wall -Wextra -O3 -g -Isrc
++CFLAGS = -std=c11 -Wall -Wextra -Isrc $(PKG_CFLAGS)
+ GPERF  := gperf
+ POD2MAN := pod2man
+ TARGET = rcc
+@@ -228,10 +228,8 @@
+ # Native Linux builds: optimize for the host CPU
+ ifeq ($(shell uname -s),Linux)
+ ifeq ($(CC),gcc)
+-CFLAGS += -march=native
+ endif
+ ifneq ($(IS_CLANG),0)
+-CFLAGS += -march=native
+ endif
+ endif
+ DEF_INCDIR = -DRCC_INCDIR='"$(RCC_INCDIR)"'

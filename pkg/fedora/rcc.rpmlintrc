@@ -1,0 +1,10 @@
+# libdfp.a is rcc's private _Decimal runtime in %{_libdir}/rcc, like libgcc.a;
+# brp-strip-static-archive strips its debug info
+addFilter(r"static-library-without-debuginfo /usr/lib(64)?/rcc/libdfp\.a")
+# rcc links with the system crt files and libc, like gcc
+addFilter(r"devel-dependency glibc-devel")
+# the compiler's own headers (stddef.h, intrinsics), which rcc needs to
+# compile anything; like gcc's in gcc, not gcc-devel
+addFilter(r"^rcc\.\S+: W: devel-file-in-non-devel-package /usr/lib(64)?/rcc/include/")
+# project names
+addFilter(r"spelling-error \('(gcc|libgcc|libtcc|libdfp)'")

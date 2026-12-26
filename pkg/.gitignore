@@ -1,0 +1,15 @@
+# build outputs of pkg/fedora and pkg/debian
+dwarfutils
+*.log
+*.rpm
+fedora/rpms/
+fedora/fedora-*-x86_64/
+# Source0, fetched by spectool -g
+fedora/*.tar.xz
+*.deb
+*.ddeb
+*.dsc
+*.changes
+*.buildinfo
+*.debian.tar.*
+*.orig.tar.*

@@ -1,0 +1,5 @@
+Version: 5
+
+Source: https://api.github.com/repos/rurban/rcc/releases
+Searchmode: plain
+Matching-Pattern: https://github.com/rurban/rcc/releases/download/v?[\d.]+/rcc-@ANY_VERSION@-src\.tar\.xz

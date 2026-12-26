@@ -1,0 +1,23 @@
+Source: rcc
+Section: devel
+Maintainer: Reini Urban <rurban@cpan.org>
+Build-Depends: debhelper-compat (= 14),
+               perl,
+               pkgconf,
+Standards-Version: 4.7.4
+Homepage: https://github.com/rurban/rcc
+Vcs-Browser: https://github.com/rurban/rcc
+Vcs-Git: https://github.com/rurban/rcc.git
+
+Package: rcc
+Architecture: amd64 arm64
+Depends: binutils,
+         gcc,
+         libc6-dev,
+         ${misc:Depends},
+         ${shlibs:Depends},
+Description: small, fast C23 compiler with its own assembler and linker
+ rcc is a small and fast C compiler for C89 up to C23, with most GNU
+ extensions, for x86_64 and arm64. It has its own optimizer, assembler,
+ object writer, DWARF generator and linker, and implements Unicode
+ identifier security (TR31/TR39 via libu8ident) and _Decimal types.

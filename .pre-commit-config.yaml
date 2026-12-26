@@ -13,12 +13,12 @@ repos:
       - id: check-yaml # checks yaml files for parseable syntax.
       - id: detect-private-key # detects the presence of private keys.
       - id: end-of-file-fixer # ensures that a file is either empty, or ends with one newline.
-        exclude: \.expect|tinycc/.*|test/.*|c-testsuite/.*|\.intel|lib/libdfp/.*|src/u8ident-tr39\.c|src/unitr39\.h|bench/awfy/.*
+        exclude: \.expect|tinycc/.*|test/.*|c-testsuite/.*|\.intel|lib/libdfp/.*|src/u8ident-tr39\.c|src/unitr39\.h|bench/awfy/.*|pkg/.*\.patch
       - id: fix-byte-order-marker # removes utf-8 byte order marker.
       - id: mixed-line-ending # replaces or checks mixed line ending.
       - id: requirements-txt-fixer # sorts entries in requirements.txt.
       - id: trailing-whitespace # trims trailing whitespace.
-        exclude: test/.*|tinycc/.*|c-testsuite/.*|lib/libdfp/.*|src/u8ident-tr39\.c|src/unitr39\.h|bench/awfy/.*
+        exclude: test/.*|tinycc/.*|c-testsuite/.*|lib/libdfp/.*|src/u8ident-tr39\.c|src/unitr39\.h|bench/awfy/.*|pkg/.*\.patch
       - id: check-executables-have-shebangs
       - id: check-symlinks
       - id: destroyed-symlinks
