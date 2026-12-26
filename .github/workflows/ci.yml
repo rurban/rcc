@@ -47,11 +47,11 @@ jobs:
         if: matrix.os == 'windows-latest'
         uses: msys2/setup-msys2@v2.35.0
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: |
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-gdb
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-gdb
             make
             curl
             unzip

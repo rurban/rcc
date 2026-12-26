@@ -2067,7 +2067,7 @@ static void emit_backtrace(const char *exe_path, const char *args,
         }
     } else if ((access("/usr/bin/gdb", X_OK) == 0
 #ifdef _WIN32
-                || access("/mingw64/bin/gdb.exe", X_OK) == 0 || access("/mingw32/bin/gdb.exe", X_OK) == 0
+                || access("/ucrt64/bin/gdb.exe", X_OK) == 0 || access("/mingw64/bin/gdb.exe", X_OK) == 0 || access("/mingw32/bin/gdb.exe", X_OK) == 0
 #endif
                 ) &&
                !gdb_failed) {
@@ -2075,7 +2075,9 @@ static void emit_backtrace(const char *exe_path, const char *args,
         BT_OUT("command: %s %s\n", dp, args ? args : "");
         char cmd[1024];
 #ifdef _WIN32
-        const char *gdb_path = access("/mingw64/bin/gdb.exe", X_OK) == 0
+        const char *gdb_path = access("/ucrt64/bin/gdb.exe", X_OK) == 0
+            ? "/ucrt64/bin/gdb.exe"
+            : access("/mingw64/bin/gdb.exe", X_OK) == 0
             ? "/mingw64/bin/gdb.exe"
             : access("/mingw32/bin/gdb.exe", X_OK) == 0
             ? "/mingw32/bin/gdb.exe"

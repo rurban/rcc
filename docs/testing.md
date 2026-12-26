@@ -403,7 +403,7 @@ Matrix:
 
 - `ubuntu-latest` (Linux)
 - `macos-latest` (macOS Apple Silicon)
-- `windows-latest` (Windows, uses msys2 MINGW64)
+- `windows-latest` (Windows, uses msys2 UCRT64)
 
 Steps:
 
