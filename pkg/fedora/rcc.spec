@@ -25,6 +25,9 @@ Patch3:         rcc-1.2.5-unit-compile-timeout.patch
 # upstream 204247da: _Decimal with integer operands, compound assignment,
 # ?:, ++/-- and constant static initializers
 Patch4:         rcc-1.2.5-decimal-int-operands.patch
+# upstream 07130a9c: rcc_lib produced empty shared objects; SONAME
+# rcc_lib.so.1 and the static rcc_lib-inst.a
+Patch5:         rcc-1.2.5-rcc-lib.patch
 Source1:        %{name}.rpmlintrc
 
 # x86_64 and arm64 code generators only
@@ -43,9 +46,11 @@ BuildRequires:  libasan
 Requires:       gcc
 Requires:       glibc-devel
 Requires:       binutils
-# links the _Decimal runtime libdfp.a into programs using _Decimal types
-Requires:       %{name}-static%{?_isa} = %{version}-%{release}
 
+# libdfp.a is rcc's own runtime support archive (the _Decimal helpers,
+# like tcc's libtcc1.a and gcc's libgcc.a): rcc links it into programs
+# using decimal types from its private %%{_libdir}/rcc.
+Provides:       %{name}-static = %{version}-%{release}
 Provides:       bundled(libbid)
 Provides:       bundled(libu8ident) = 0.7
 
@@ -55,14 +60,24 @@ extensions, for x86_64 and arm64. It has its own optimizer, assembler,
 object writer, DWARF generator and linker, and implements Unicode
 identifier security (TR31/TR39 via libu8ident) and _Decimal types.
 
-%package static
-Summary:        Decimal floating-point runtime archive for rcc
-License:        LGPL-2.1-or-later AND GPL-3.0-or-later WITH GCC-exception-3.1
+%package -n librcc
+Summary:        Library to embed the rcc C compiler
+# compiles with rcc's headers and links with gcc
+Requires:       %{name}%{?_isa} = %{version}-%{release}
 
-%description static
-libdfp.a, rcc's runtime support archive for the _Decimal32, _Decimal64
-and _Decimal128 types (libbid from GCC with rcc's wrappers), like
-libgcc.a for gcc. rcc links it into programs which use decimal types.
+%description -n librcc
+rcc_lib.so: compile C files or strings in-process to a shared object
+and look up its symbols, like libtcc.
+
+%package -n librcc-devel
+Summary:        Development files to embed the rcc C compiler
+Requires:       librcc%{?_isa} = %{version}-%{release}
+Provides:       librcc-static = %{version}-%{release}
+
+%description -n librcc-devel
+rcc_lib.h, and rcc_lib.so and the static rcc_lib.a to link programs
+which embed rcc. Static linking also needs libdfp.a from rcc and the
+libdwarf libraries.
 
 %prep
 %autosetup -p1 -n %{name}-%{srcver}
@@ -77,12 +92,18 @@ sed -i -e 's/^CFLAGS = -std=c11 -Wall -Wextra -O3 -g -Isrc$/CFLAGS = -std=c11 -W
   DOCDIR=%{_pkgdocdir}
 
 %build
-%make_build %{rcc_make} all rcc-inst rcc_lib-inst.so
+%make_build %{rcc_make} all rcc-inst rcc_lib-inst.so rcc_lib-inst.a
 
 %install
 %make_install %{rcc_make}
-# the embedding library is unversioned (no SONAME), nothing uses it
+# the embedding library goes to %%{_libdir}, where the dynamic linker
+# finds it; executable, for its debuginfo
+mv %{buildroot}%{_libdir}/rcc/rcc_lib.so.1 %{buildroot}%{_libdir}/
+chmod 0755 %{buildroot}%{_libdir}/rcc_lib.so.1
 rm %{buildroot}%{_libdir}/rcc/rcc_lib.so
+ln -s rcc_lib.so.1 %{buildroot}%{_libdir}/rcc_lib.so
+install -pm 0644 rcc_lib-inst.a %{buildroot}%{_libdir}/rcc_lib.a
+install -Dpm 0644 src/rcc_lib.h %{buildroot}%{_includedir}/rcc_lib.h
 rm %{buildroot}%{_pkgdocdir}/LICENSE
 
 %check
@@ -100,18 +121,24 @@ rm %{buildroot}%{_pkgdocdir}/LICENSE
 %dir %{_libdir}/rcc
 # compiler-private headers, like gcc's and clang's
 %{_libdir}/rcc/include/
+%{_libdir}/rcc/libdfp.a
 %{_mandir}/man1/rcc.1*
 
-%files static
-%license lib/libdfp/COPYING3 lib/libdfp/COPYING.RUNTIME
-%dir %{_libdir}/rcc
-%{_libdir}/rcc/libdfp.a
+%files -n librcc
+%license LICENSE
+%{_libdir}/rcc_lib.so.1
+
+%files -n librcc-devel
+%{_includedir}/rcc_lib.h
+%{_libdir}/rcc_lib.so
+%{_libdir}/rcc_lib.a
 
 %changelog
 * Sat Dec 26 2026 Reini Urban <reini.urban@gmail.com> - 1.2.5-5
-- Split libdfp.a into rcc-static (packaging guidelines: static libraries
-  in -static)
-- Don't ship the unversioned embedding library rcc_lib.so
+- Upstream 07130a9c: rcc_lib produced empty shared objects; it is now
+  versioned (rcc_lib.so.1), with a static rcc_lib.a
+- New librcc (rcc_lib.so.1) and librcc-devel (rcc_lib.h, rcc_lib.so,
+  rcc_lib.a) packages
 
 * Sat Dec 26 2026 Reini Urban <reini.urban@gmail.com> - 1.2.5-4
 - Upstream 204247da: fix _Decimal arithmetic and comparisons with integer
