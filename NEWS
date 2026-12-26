@@ -2,7 +2,7 @@ This is the NEWS file for RCC, the Regoshi C Compiler. It summarizes
 user-visible changes for each release, most recent first. For the
 complete list of changes see the git log.
 
-* Changes in v1.2.5 (????-??-??) (Reini Urban) [planned]
+* Changes in v1.2.5 (2026-12-26) (Reini Urban)
 
   Unicode identifiers are normalized to NFC: canonically equivalent
   spellings are the same identifier, also for macro names, -D and -U,
@@ -13,6 +13,18 @@ complete list of changes see the git log.
   identifier is rejected, a combining mark on a base of another script
   is warned about, and a Latin letter which looks like a Greek one in an
   identifier with Greek letters is warned as confusable.
+  #pragma unicode <Script> and #pragma unicode reset are now honored:
+  the preprocessor ignored them, so declared scripts were still warned
+  about. A Greek identifier under #pragma unicode Greek may use letters
+  confusable with Latin, if it has no Latin letter.
+
+  Release archives are named without the "v" prefix
+  (rcc-1.2.5-src.tar.gz, not rcc-v1.2.5-src.tar.gz).
+
+  FTLC (rysana.com/ftlc) is added to the tested compilers
+  (test-all-compilers.sh, run_tests) and to the benchmarks. The
+  Are-We-Fast-Yet sources in bench/awfy spell out their function-pointer
+  casts, as FTLC rejects the implicit conversions.
 
 * Changes in v1.2.4 (2026-11-18) (Reini Urban)
 
