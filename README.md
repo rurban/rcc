@@ -420,6 +420,17 @@ gmake CC=cc
 `LDFLAGS` is optional and additive (e.g. `LDFLAGS=-fuse-ld=lld` to
 build rcc itself with LLVM's linker instead of the system default).
 
+## Install
+
+On Fedora (x86_64, aarch64):
+
+```bash
+sudo dnf copr enable rurban/rcc
+sudo dnf install rcc
+```
+
+Else `make install`, or the binary release archives.
+
 ## Usage
 
 ```bash
