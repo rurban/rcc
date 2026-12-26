@@ -4225,6 +4225,13 @@ Token *preprocess(char *filename, char *p) {
         // can detect rcc specifically (`#ifdef __RCC__`), the same way
         // `__clang__` or tcc's `__TINYC__` sit alongside `__GNUC__`.
         define_pre("__RCC__", "1");
+        // like gcc: <limits.h> CHAR_MIN/CHAR_MAX follow it. After
+        // -funsigned-char/-fsigned-char, which main() applies to ty_char
+        // before the first TU; gcc_predefined.h has it from an aarch64 host.
+        if (ty_char->is_unsigned)
+            define_pre("__CHAR_UNSIGNED__", "1");
+        else
+            add_undef("__CHAR_UNSIGNED__");
         // __MUSL__: musl-gcc's spec only redirects include/lib paths and
         // predefines no __MUSL__ itself, so a native musl build injects it
         // here. glibc macros (__GLIBC__/__GLIBC_MINOR__/__GLIBC_PREREQ) are

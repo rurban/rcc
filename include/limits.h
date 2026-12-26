@@ -5,13 +5,15 @@
 #define SCHAR_MIN (-128)
 #define SCHAR_MAX 127
 #define UCHAR_MAX 255
-#ifdef _WIN32
+// rcc predefines __CHAR_UNSIGNED__ when plain char is unsigned (aarch64
+// Linux, -funsigned-char), like gcc
+#ifdef __CHAR_UNSIGNED__
 #define CHAR_MIN 0
 #define CHAR_MAX UCHAR_MAX
 #else
 #define CHAR_MIN (-128)
 #define CHAR_MAX 127
-#endif // _WIN32
+#endif
 #define SHRT_MIN (-32768)
 #define SHRT_MAX 32767
 #define USHRT_MAX 65535
