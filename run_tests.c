@@ -3615,7 +3615,7 @@ static void unit_compile_exec(const char *src_path, const char *base,
         int rf_count = 0, lf_start = 0;
         char **ca = unit_compile_argv(r->tmp_exe, src_path, ldflags, &rf_count, &lf_start);
         r->compile_cmdline = cmdline_from_argv(ca);
-        ProcResult cr = proc_run(ca, scaled(30), 1);
+        ProcResult cr = proc_run(ca, scaled(test_compile_timeout(base)), 1);
         if (cr.exit_code != 0 || access(r->tmp_exe, X_OK) != 0) {
             r->exit_code = cr.exit_code != 0 ? cr.exit_code : -1;
             r->compile_out = cr.out;
@@ -3668,8 +3668,6 @@ static void unit_evaluate_report(const char *base, ParallelResult *r) {
     total++;
     vlog_test_details(base, r->compile_cmdline, r->compile_out,
                       r->run_cmdline, r->exec_out);
-    free(r->compile_cmdline);
-    r->compile_cmdline = NULL;
     free(r->run_cmdline);
     r->run_cmdline = NULL;
     /* test_err*: expect compile failure */
@@ -3694,6 +3692,8 @@ static void unit_evaluate_report(const char *base, ParallelResult *r) {
         }
         free(r->compile_out);
         r->compile_out = NULL;
+        free(r->compile_cmdline);
+        r->compile_cmdline = NULL;
         unlink(r->tmp_exe);
         return;
     }
@@ -3714,7 +3714,8 @@ static void unit_evaluate_report(const char *base, ParallelResult *r) {
             fprintf(stderr, "%s", r->compile_out);
         /* Re-run compile for diagnostics */
         if (r->compile_cmdline && !compiler_name) {
-            ProcResult vr = run_exe_with_cmdline(NULL, r->compile_cmdline, scaled(30), NULL);
+            ProcResult vr = run_exe_with_cmdline(NULL, r->compile_cmdline,
+                                                 scaled(test_compile_timeout(base)), NULL);
             fprintf(stderr, "--- %s COMPILE re-run (exit=%d%s%s) ---\n",
                     base, vr.exit_code,
                     vr.timed_out ? ", timed out" : "",
@@ -3727,10 +3728,14 @@ static void unit_evaluate_report(const char *base, ParallelResult *r) {
         }
         free(r->compile_out);
         r->compile_out = NULL;
+        free(r->compile_cmdline);
+        r->compile_cmdline = NULL;
         return;
     }
     free(r->compile_out);
     r->compile_out = NULL;
+    free(r->compile_cmdline);
+    r->compile_cmdline = NULL;
 
     if (!r->did_exec) {
         print_result(base, COL_GREEN, "PASS (compile only)");
@@ -4065,7 +4070,7 @@ static int run_unit_tests(void) {
                 int rf_count = 0, lf_start = 0;
                 char **ca = unit_compile_argv(tmp, src_path, ldflags, &rf_count, &lf_start);
                 compile_cmdline = cmdline_from_argv(ca);
-                ProcResult cr = proc_run(ca, scaled(30), 1);
+                ProcResult cr = proc_run(ca, scaled(test_compile_timeout(base)), 1);
                 for (int i = 0; ca[i]; i++)
                     if ((i >= 1 && i < 1 + rf_count) || i >= lf_start) free(ca[i]);
                 free(ca);
@@ -4086,7 +4091,8 @@ static int run_unit_tests(void) {
                     vlog_test_details(base, compile_cmdline, cr.out, NULL, NULL);
                     /* Re-run compile for diagnostics */
                     if (!compiler_name) {
-                        ProcResult vr = run_exe_with_cmdline(NULL, compile_cmdline, scaled(30), NULL);
+                        ProcResult vr = run_exe_with_cmdline(NULL, compile_cmdline,
+                                                             scaled(test_compile_timeout(base)), NULL);
                         fprintf(stderr, "--- %s COMPILE re-run (exit=%d%s%s) ---\n",
                                 base, vr.exit_code,
                                 vr.timed_out ? ", timed out" : "",
