@@ -1,0 +1,5 @@
+usr/bin/rcc
+usr/lib/*/rcc/include
+usr/lib/*/rcc/libdfp.a
+usr/share/doc/rcc
+usr/share/man/man1/rcc.1

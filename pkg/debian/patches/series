@@ -4,3 +4,4 @@ aarch64-native-names.patch
 unsigned-char-tests.patch
 unit-compile-timeout.patch
 decimal-int-operands.patch
+rcc-lib.patch

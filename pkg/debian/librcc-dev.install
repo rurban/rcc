@@ -1,0 +1,3 @@
+usr/include/rcc_lib.h
+usr/lib/*/rcc_lib.so
+usr/lib/*/rcc_lib.a

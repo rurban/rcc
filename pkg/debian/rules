@@ -4,11 +4,16 @@ include /usr/share/dpkg/architecture.mk
 include /usr/share/dpkg/buildflags.mk
 include /usr/share/dpkg/pkg-info.mk
 
-# compiler-private headers and runtime next to rcc_lib.so, like gcc's
-RCC_LIBDIR = /usr/lib/$(DEB_HOST_MULTIARCH)/rcc
+# compiler-private headers and runtime libdfp.a, like gcc's
+MULTIARCH_LIBDIR = /usr/lib/$(DEB_HOST_MULTIARCH)
+RCC_LIBDIR = $(MULTIARCH_LIBDIR)/rcc
+TMP = $(CURDIR)/debian/tmp
 # Debian's libdwarf-dev has no producer library (libdwarfp): -g uses rcc's
 # built-in DWARF emitter, and -g3 full debug info is not available.
-RCC_MAKE = CC=gcc PKG_CFLAGS="$(CFLAGS) $(CPPFLAGS)" LDFLAGS="$(LDFLAGS)" \
+# the Makefile builds with -flto=auto: keep real code in the objects, so
+# rcc_lib.a links with any compiler
+RCC_MAKE = CC=gcc PKG_CFLAGS="$(CFLAGS) $(CPPFLAGS) -ffat-lto-objects" \
+	LDFLAGS="$(LDFLAGS)" \
 	VERSION=v$(DEB_VERSION_UPSTREAM) HAVE_LIBDWARF=0 \
 	PREFIX=/usr LIBDIR=$(RCC_LIBDIR) INCDIR=$(RCC_LIBDIR)/include \
 	DOCDIR=/usr/share/doc/rcc
@@ -17,12 +22,19 @@ RCC_MAKE = CC=gcc PKG_CFLAGS="$(CFLAGS) $(CPPFLAGS)" LDFLAGS="$(LDFLAGS)" \
 	dh $@
 
 override_dh_auto_build:
-	dh_auto_build -- $(RCC_MAKE) all rcc-inst rcc_lib-inst.so
+	dh_auto_build -- $(RCC_MAKE) all rcc-inst rcc_lib-inst.so rcc_lib-inst.a
 
 override_dh_auto_install:
-	$(MAKE) $(RCC_MAKE) DESTDIR=$(CURDIR)/debian/rcc install
+	$(MAKE) $(RCC_MAKE) DESTDIR=$(TMP) install
+	# the embedding library goes to the multiarch dir, where the dynamic
+	# linker finds it
+	mv $(TMP)$(RCC_LIBDIR)/rcc_lib.so.1 $(TMP)$(MULTIARCH_LIBDIR)/
+	rm $(TMP)$(RCC_LIBDIR)/rcc_lib.so
+	ln -s rcc_lib.so.1 $(TMP)$(MULTIARCH_LIBDIR)/rcc_lib.so
+	install -pm 0644 rcc_lib-inst.a $(TMP)$(MULTIARCH_LIBDIR)/rcc_lib.a
+	install -Dpm 0644 src/rcc_lib.h $(TMP)/usr/include/rcc_lib.h
 	# in debian/copyright
-	rm debian/rcc/usr/share/doc/rcc/LICENSE
+	rm $(TMP)/usr/share/doc/rcc/LICENSE
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
