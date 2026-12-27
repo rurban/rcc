@@ -31,8 +31,8 @@
 #        patch does not apply anymore, because it is upstream now
 #     3. builds the SRPM; with --mock also the RPMs in mock
 #     4. unless -n: koji scratch builds (--koji), a copr build in rurban/rcc,
-#        and uploads rcc.spec and the SRPM to the GitHub pre-release
-#        fedora-VERSION-RELEASE (the upstream releases are immutable)
+#        and uploads rcc.spec and the SRPM to the GitHub release vVERSION,
+#        or to the pre-release fedora-VERSION-RELEASE when that is immutable
 #   Debian, in a debian:sid container:
 #     1. bumps pkg/debian/changelog to VERSION-1 with dch when it is older
 #     2. takes the release tarball rcc-VERSION-src.tar.xz as orig tarball
@@ -84,8 +84,9 @@ debian_dir=pkg/debian
 deb_out=pkg/debian-out
 deb_suffix=                 # the orig tarball is not repacked: VERSION-1
 # where the spec and SRPM go: "upstream", the GitHub release of the tag, or
-# "prerelease", fedora-VERSION-RELEASE, for immutable upstream releases
-fedora_gh_release=prerelease
+# "prerelease", fedora-VERSION-RELEASE. An immutable upstream release
+# always gets a pre-release.
+fedora_gh_release=upstream
 copr_chroots="fedora-45-x86_64 fedora-45-aarch64 fedora-rawhide-x86_64 fedora-rawhide-aarch64"
 
 # Fedora: adjust the spec after the version bump
@@ -194,8 +195,9 @@ fedora() {
     log "fedora: copr $owner/$name"
     copr-cli build --nowait "$name" "$srpm"
     local gh_tag=$tag
-    if [ "$fedora_gh_release" = prerelease ]; then
-        # upstream releases are immutable: one pre-release per package release
+    if [ "$fedora_gh_release" = prerelease ] ||
+       [ "$(gh api "repos/$repo/releases/tags/$tag" --jq .immutable)" = true ]; then
+        # an immutable upstream release: one pre-release per package release
         rel=$(rpmspec -q --srpm --qf '%{release}' "$spec" | sed 's/\..*//')
         gh_tag=fedora-$version-$rel
         if ! gh release view "$gh_tag" --repo "$repo" >/dev/null 2>&1; then
