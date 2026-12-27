@@ -13,3 +13,4 @@ fedora/*.tar.xz
 *.buildinfo
 *.debian.tar.*
 *.orig.tar.*
+debian-out/
