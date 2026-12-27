@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: rcc
-Upstream-Contact: Reini Urban <rurban@cpan.org>
+Upstream-Contact: Reini Urban <reini.urban@gmail.com>
 Source: https://github.com/rurban/rcc
 
 Files: *
@@ -32,7 +32,7 @@ Copyright: 2026 Reini Urban
 License: LGPL-2.1+
 
 Files: debian/*
-Copyright: 2026 Reini Urban <rurban@cpan.org>
+Copyright: 2026 Reini Urban <reini.urban@gmail.com>
 License: LGPL-2.1+
 
 License: LGPL-2.1+

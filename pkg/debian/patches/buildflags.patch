@@ -1,6 +1,6 @@
 Description: use the Debian build flags, never -march=native
 Forwarded: not-needed
-Author: Reini Urban <rurban@cpan.org>
+Author: Reini Urban <reini.urban@gmail.com>
 ---
 --- a/Makefile
 +++ b/Makefile

@@ -1,10 +1,10 @@
 rcc (1.2.5-1) unstable; urgency=medium
 
-  * Initial release.
+  * Initial release. (Closes: #1159369)
   * Native arm64 build as rcc, unsigned plain char in the IR tests,
     the unit test compile timeout and the _Decimal integer operand
     fixes from upstream.
-  * Split rcc_lib into rcc-lib1 (rcc_lib.so.1) and librcc-dev (rcc_lib.h,
+  * Split rcc_lib into rcc-lib1 (rcc_lib.so.1) and rcc-lib-dev (rcc_lib.h,
     rcc_lib.so, rcc_lib.a), with the upstream rcc_lib fix and SONAME.
 
- -- Reini Urban <rurban@cpan.org>  Sat, 26 Dec 2026 18:00:00 +0100
+ -- Reini Urban <reini.urban@gmail.com>  Sun, 27 Dec 2026 14:50:00 +0100

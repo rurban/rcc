@@ -2,7 +2,7 @@
 
 Name:           rcc
 Version:        1.2.5
-Release:        5%{?dist}
+Release:        6%{?dist}
 Summary:        Small, fast C23 compiler with its own assembler and linker
 
 # LGPL-2.1-or-later: rcc, lib/libdfp/rcc_dec_rt.c
@@ -60,21 +60,21 @@ extensions, for x86_64 and arm64. It has its own optimizer, assembler,
 object writer, DWARF generator and linker, and implements Unicode
 identifier security (TR31/TR39 via libu8ident) and _Decimal types.
 
-%package -n librcc
+%package -n rcc-lib
 Summary:        Library to embed the rcc C compiler
 # compiles with rcc's headers and links with gcc
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 
-%description -n librcc
+%description -n rcc-lib
 rcc_lib.so: compile C files or strings in-process to a shared object
 and look up its symbols, like libtcc.
 
-%package -n librcc-devel
+%package -n rcc-lib-devel
 Summary:        Development files to embed the rcc C compiler
-Requires:       librcc%{?_isa} = %{version}-%{release}
-Provides:       librcc-static = %{version}-%{release}
+Requires:       rcc-lib%{?_isa} = %{version}-%{release}
+Provides:       rcc-lib-static = %{version}-%{release}
 
-%description -n librcc-devel
+%description -n rcc-lib-devel
 rcc_lib.h, and rcc_lib.so and the static rcc_lib.a to link programs
 which embed rcc. Static linking also needs libdfp.a from rcc and the
 libdwarf libraries.
@@ -124,16 +124,20 @@ rm %{buildroot}%{_pkgdocdir}/LICENSE
 %{_libdir}/rcc/libdfp.a
 %{_mandir}/man1/rcc.1*
 
-%files -n librcc
+%files -n rcc-lib
 %license LICENSE
 %{_libdir}/rcc_lib.so.1
 
-%files -n librcc-devel
+%files -n rcc-lib-devel
 %{_includedir}/rcc_lib.h
 %{_libdir}/rcc_lib.so
 %{_libdir}/rcc_lib.a
 
 %changelog
+* Sun Dec 27 2026 Reini Urban <reini.urban@gmail.com> - 1.2.5-6
+- Rename the librcc and librcc-devel subpackages to rcc-lib and
+  rcc-lib-devel: librcc is a retired, unrelated Fedora package
+
 * Sat Dec 26 2026 Reini Urban <reini.urban@gmail.com> - 1.2.5-5
 - Upstream 07130a9c: rcc_lib produced empty shared objects; it is now
   versioned (rcc_lib.so.1), with a static rcc_lib.a

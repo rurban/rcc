@@ -3,7 +3,7 @@
 addFilter(r"static-library-without-debuginfo /usr/lib(64)?/rcc/libdfp\.a")
 # rcc links with the system crt files and libc, like gcc
 addFilter(r"devel-dependency glibc-devel")
-# the -devel symlink to librcc's rcc_lib.so.1
-addFilter(r"^librcc-devel\.\S+: W: dangling-relative-symlink /usr/lib(64)?/rcc_lib\.so rcc_lib\.so\.1")
+# the -devel symlink to rcc-lib's rcc_lib.so.1
+addFilter(r"^rcc-lib-devel\.\S+: W: dangling-relative-symlink /usr/lib(64)?/rcc_lib\.so rcc_lib\.so\.1")
 # project names
 addFilter(r"spelling-error \('(gcc|libgcc|libtcc|libdfp)'")

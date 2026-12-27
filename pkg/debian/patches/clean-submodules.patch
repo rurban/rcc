@@ -2,7 +2,7 @@ Description: clean, leanclean: reset only checked-out submodules
  make clean failed in the release tarball, which has no tinycc or
  c-testsuite git checkout.
 Origin: upstream, https://github.com/rurban/rcc/commit/ef546e69
-Author: Reini Urban <rurban@cpan.org>
+Author: Reini Urban <reini.urban@gmail.com>
 ---
 diff --git Makefile Makefile
 index 7507534b..4913f599 100644

@@ -1,6 +1,6 @@
 Description: test_ir_arith_abi, test_ir_lowering: expect unsigned plain char on arm64
 Origin: upstream, https://github.com/rurban/rcc/commit/ccb05f05
-Author: Reini Urban <rurban@cpan.org>
+Author: Reini Urban <reini.urban@gmail.com>
 ---
 diff --git a/test/test_ir_arith_abi.c b/test/test_ir_arith_abi.c
 index 15a1bff2..f75ee64b 100644

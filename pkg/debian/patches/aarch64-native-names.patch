@@ -1,6 +1,6 @@
 Description: native aarch64 build is rcc and run_tests, not the cross rcc-arm64 names
 Origin: upstream, https://github.com/rurban/rcc/commit/ccb05f05
-Author: Reini Urban <rurban@cpan.org>
+Author: Reini Urban <reini.urban@gmail.com>
 ---
 diff --git a/Makefile b/Makefile
 index 73edd5e9..7507534b 100644

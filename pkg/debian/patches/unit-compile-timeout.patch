@@ -1,6 +1,6 @@
 Description: 120s compile timeout for test_long_cond_branch also as unit test
 Origin: upstream, https://github.com/rurban/rcc/commit/f47ecd52
-Author: Reini Urban <rurban@cpan.org>
+Author: Reini Urban <reini.urban@gmail.com>
 ---
 - test_long_cond_branch (1.4MB of code) is a unit test, but its 120s
   compile timeout was only applied in the TCC suite path; unit tests

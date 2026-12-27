@@ -1,7 +1,7 @@
 Source: rcc
 Section: devel
-Maintainer: Reini Urban <rurban@cpan.org>
-Build-Depends: debhelper-compat (= 14),
+Maintainer: Reini Urban <reini.urban@gmail.com>
+Build-Depends: debhelper-compat (= 13),
                perl,
                pkgconf,
 Standards-Version: 4.7.4
@@ -37,7 +37,7 @@ Description: small, fast C23 compiler - embedding library
  shared object at runtime, for programs which embed rcc. It uses the
  headers and the runtime from the rcc package.
 
-Package: librcc-dev
+Package: rcc-lib-dev
 Section: libdevel
 Architecture: amd64 arm64
 Multi-Arch: same

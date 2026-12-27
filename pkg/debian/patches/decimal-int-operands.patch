@@ -1,6 +1,6 @@
 Description: _Decimal with integer operands, compound assignment, ?:, ++/-- and static initializers
 Origin: upstream, https://github.com/rurban/rcc/commit/204247da
-Author: Reini Urban <rurban@cpan.org>
+Author: Reini Urban <reini.urban@gmail.com>
 ---
 
 - convert int and narrower decimal operands for * / and comparisons

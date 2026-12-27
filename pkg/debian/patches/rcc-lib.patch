@@ -1,6 +1,6 @@
 Description: rcc_lib: write the codegen object, SONAME rcc_lib.so.1, static archive
 Origin: upstream, https://github.com/rurban/rcc/commit/07130a9c
-Author: Reini Urban <rurban@cpan.org>
+Author: Reini Urban <reini.urban@gmail.com>
 ---
 
 - codegen() returns an ObjFile now; rcc_lib still redirected stdout to
