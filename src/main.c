@@ -571,7 +571,7 @@ static bool has_object_magic(const char *path) {
 // "aarch64-linux-gnu-gcc" -> "aarch64-linux-gnu-objdump".
 static const char *objdump_name(void) {
     size_t gcc_len = strlen(GCC);
-    if (gcc_len > 4 && !strcmp(GCC + gcc_len - 4, "-gcc"))
+    if (gcc_len > 4 && !strcmp(&GCC[gcc_len - 4], "-gcc"))
         return format("%.*s-objdump", (int)(gcc_len - 4), GCC);
     return "objdump";
 }
