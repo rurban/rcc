@@ -25,7 +25,8 @@ Copyright: 2026 Chad Brewbaker
 License: Expat
 Comment: KRAMPUS, https://github.com/chadbrewbaker/krampus, at the commit
  in plugins/krampus/krampus/COMMIT: built into the rcc_plugin_krampus.so
- plugin.
+ plugin. asm.hpp and prove.hpp are modified: the calling convention of
+ Windows, which is pull request 2 there.
 
 Files: lib/libdfp/*
 Copyright: 2007-2022 Free Software Foundation, Inc.

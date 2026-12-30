@@ -1281,8 +1281,8 @@ Each warning ends in the option of its check, as `[-Wkrampus-copy]`.
 
 The plugin is C++20 (rcc is not, and does not link it). The files of
 KRAMPUS that it is built from are in `plugins/krampus/krampus/` (MIT),
-at the commit that `COMMIT` there names, with `plugins/krampus/win64.patch`
-(the calling convention of Windows, offered upstream) on top:
+at the commit that `COMMIT` there names, with the calling convention of
+Windows (KRAMPUS pull request 2) on top:
 `sh plugins/krampus/update.sh` takes them from a newer one, and
 `make plugins KRAMPUS=dir` builds with those of a checkout. The Fedora
 and Debian package is `rcc-krampus`.
