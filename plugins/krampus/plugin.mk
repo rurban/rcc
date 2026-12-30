@@ -11,3 +11,5 @@ build/krampus/prove.hpp:
 	mkdir -p build
 	git clone -q https://github.com/chadbrewbaker/krampus build/krampus
 	git -C build/krampus -c advice.detachedHead=false checkout -q $(KRAMPUS_REV)
+# The clone brings the other header too.
+build/krampus/asm.hpp: build/krampus/prove.hpp ;
