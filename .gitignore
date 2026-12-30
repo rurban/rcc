@@ -35,7 +35,7 @@ rcc-darwin
 rcc-musl
 rcc_prof
 rcc-inst
-lib/rcc_plugin_*.so
+lib/rcc_plugin_*
 !plugins/*/test/*.s
 /linux.sh
 actual.txt

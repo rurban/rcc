@@ -6,14 +6,18 @@
 #include "xalloc.h"
 #include <ctype.h>
 #include <stdarg.h>
-#ifndef _WIN32
 #include <dirent.h>
-#include <dlfcn.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include <windows.h>
+#define popen _popen
+#define pclose _pclose
+#else
+#include <dlfcn.h>
 #endif
 
 #define PLUGIN_PREFIX "rcc_plugin_"
-#define PLUGIN_EXT ".so"
+#define PLUGIN_EXT RCC_PLUGIN_EXT
 
 const char *rcc_plugins_dir = "lib";
 
@@ -73,19 +77,79 @@ static void host_note(const char *file, int line, const char *text) {
 
 static const RccPluginHost host = {host_warning, host_error, host_note};
 
-#ifndef _WIN32
+// A shared object: dlopen, and LoadLibrary on Windows.
+#ifdef _WIN32
+typedef HMODULE Lib;
+
+// With its full path: LoadLibrary looks for a name without a directory in
+// the system, wants '\', and finds the DLLs that the plugin needs next to
+// the plugin only so.
+static Lib lib_open(const char *path) {
+    char full[MAX_PATH];
+    DWORD n = GetFullPathNameA(path, sizeof full, full, NULL);
+    if (!n || n >= sizeof full) {
+        SetLastError(ERROR_FILENAME_EXCED_RANGE);
+        return NULL;
+    }
+    return LoadLibraryExA(full, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+}
+
+static void *lib_sym(Lib lib, const char *name) {
+    return (void *)GetProcAddress(lib, name);
+}
+
+static void lib_close(Lib lib) {
+    FreeLibrary(lib);
+}
+
+static const char *lib_error(void) {
+    static char text[256];
+    DWORD code = GetLastError();
+    DWORD n = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, code, 0, text, sizeof text, NULL);
+    while (n && (text[n - 1] == '\n' || text[n - 1] == '\r' || text[n - 1] == ' ' || text[n - 1] == '.')) text[--n] = '\0';
+    if (!n) snprintf(text, sizeof text, "error %lu", (unsigned long)code);
+    return text;
+}
+
+static bool has_dir(const char *name) {
+    return strchr(name, '/') || strchr(name, '\\');
+}
+#else
+typedef void *Lib;
+
+static Lib lib_open(const char *path) {
+    return dlopen(path, RTLD_NOW | RTLD_LOCAL);
+}
+
+static void *lib_sym(Lib lib, const char *name) {
+    return dlsym(lib, name);
+}
+
+static void lib_close(Lib lib) {
+    dlclose(lib);
+}
+
+static const char *lib_error(void) {
+    return dlerror();
+}
+
+static bool has_dir(const char *name) {
+    return strchr(name, '/') != NULL;
+}
+#endif
+
 // Loads the plugin in the file `path`, if it is not loaded yet.
 static bool load_file(const char *path) {
     for (size_t k = 0; k < nplugins; k++)
         if (!strcmp(plugins[k].path, path)) return true;
-    void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    Lib h = lib_open(path);
     if (!h) {
-        fprintf(stderr, "rcc: error: cannot load the plugin %s: %s\n", path, dlerror());
+        fprintf(stderr, "rcc: error: cannot load the plugin %s: %s\n", path, lib_error());
         return false;
     }
-    const int *abi = dlsym(h, "rcc_plugin_abi");
-    const RccPlugin *p = dlsym(h, "rcc_plugin");
-    const RccPluginHost **its_host = dlsym(h, "rcc_plugin_host");
+    const int *abi = lib_sym(h, "rcc_plugin_abi");
+    const RccPlugin *p = lib_sym(h, "rcc_plugin");
+    const RccPluginHost **its_host = lib_sym(h, "rcc_plugin_host");
     if (!abi || !p || !its_host || !p->name) {
         fprintf(stderr, "rcc: error: %s is not a plugin of rcc\n", path);
     } else if (*abi != RCC_PLUGIN_ABI) {
@@ -99,7 +163,7 @@ static bool load_file(const char *path) {
         plugins[nplugins++] = (Loaded){p, xstrdup(path), false};
         return true;
     }
-    dlclose(h);
+    lib_close(h);
     return false;
 }
 
@@ -126,11 +190,11 @@ static bool load_all(void) {
     return ok;
 }
 
-// A name with a '/' or with ".so" is a file: dlopen takes one without a '/'
-// for a library of the system, so that gets "./".
+// A name with a directory or with the extension of a plugin is a file. One
+// without a directory gets "./": else it is looked for in the system.
 bool rcc_plugins_load(const char *name) {
     size_t len = strlen(name), ext = strlen(PLUGIN_EXT);
-    if (strchr(name, '/')) return load_file(name);
+    if (has_dir(name)) return load_file(name);
     if (len > ext && !strcmp(name + len - ext, PLUGIN_EXT)) return load_file(format("./%s", name));
     return load_file(file_of(name, len));
 }
@@ -147,19 +211,6 @@ static void load_named_in(const char *arg) {
     char *file = file_of(name, len);
     if (!access(file, R_OK) && !load_file(file)) error_count++;
 }
-#else
-bool rcc_plugins_load(const char *name) {
-    (void)host;
-    fprintf(stderr, "rcc: error: cannot load the plugin %s: no plugins on Windows yet\n", name);
-    return false;
-}
-static bool load_all(void) {
-    return true;
-}
-static void load_named_in(const char *arg) {
-    (void)arg;
-}
-#endif
 
 //
 // Options
@@ -635,9 +686,9 @@ static char *listing(char *dump, const Program *prog, size_t *len) {
         if (f == nfiles) {
             if (nfiles == files_cap) files = xrealloc(files, (files_cap = files_cap ? files_cap * 2 : 16) * sizeof *files);
             files[nfiles++] = file;
-            putf(&o, "\t.file\t%zu \"%s\"\n", f + 1, file);
+            putf(&o, "\t.file\t%d \"%s\"\n", (int)f + 1, file); // not %zu: the printf of msvcrt has none
         }
-        putf(&o, "\t.loc\t%zu %d 0\n", f + 1, line);
+        putf(&o, "\t.loc\t%d %d 0\n", (int)f + 1, line);
     }
 #ifdef __APPLE__
     puts_(&o, "\t.subsections_via_symbols\n");

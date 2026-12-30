@@ -337,14 +337,28 @@ $(RCC_LIB): $(OBJS) src/lib$(OBJ_EXT) $(MINGW_O) $(LIBDFP_A)
 # plugins/NAME/plugin.mk may set PLUGIN_FLAGS_NAME, and PLUGIN_DEPS_NAME for
 # what else it is made of. rcc itself needs none of them, and no C++.
 PLUGIN_NAMES := $(notdir $(patsubst %/,%,$(wildcard plugins/*/)))
-PLUGIN_LIBS = $(foreach p,$(PLUGIN_NAMES),lib/rcc_plugin_$(p).so)
-PLUGIN_CFLAGS = -std=c11 -Wall -Wextra -O2 -g -fPIC -Isrc
-PLUGIN_CXXFLAGS = -std=c++20 -O2 -g -fPIC -Isrc
+# .dylib on macOS and .dll on Windows, as RCC_PLUGIN_EXT of src/plugin.h has
+# it: by what $(CC) compiles for, which a MACHINE given by hand is not. A
+# DLL has the C and C++ libraries in it, for there is no place that rcc and
+# the plugin would both find theirs in.
+PLUGIN_HOST := $(shell $(CC) -dumpmachine 2>/dev/null)
+PLUGIN_EXT = .so
+PLUGIN_SHARED = -fPIC -shared
+ifneq ($(findstring apple,$(PLUGIN_HOST)),)
+PLUGIN_EXT = .dylib
+else ifneq ($(findstring mingw,$(PLUGIN_HOST))$(findstring windows,$(PLUGIN_HOST)),)
+PLUGIN_EXT = .dll
+PLUGIN_SHARED = -shared -static
+endif
+PLUGIN_LIBS = $(foreach p,$(PLUGIN_NAMES),lib/rcc_plugin_$(p)$(PLUGIN_EXT))
+PLUGIN_CFLAGS = -std=c11 -Wall -Wextra -O2 -g -Isrc
+PLUGIN_CXXFLAGS = -std=c++20 -O2 -g -Isrc
+PLUGIN_INSTDIR = $(if $(DESTDIR),$(DESTDIR)$(subst C:,,$(LIBDIR)),$(LIBDIR))
 -include $(foreach p,$(PLUGIN_NAMES),plugins/$(p)/plugin.mk)
 
 define PLUGIN_RULE
-lib/rcc_plugin_$(1).so: $$(wildcard plugins/$(1)/*.c plugins/$(1)/*.cpp) src/plugin.h $$(PLUGIN_DEPS_$(1))
-	$$(if $$(filter %.cpp,$$^),$$(CXX) $$(PLUGIN_CXXFLAGS),$$(CC) $$(PLUGIN_CFLAGS)) $$(PLUGIN_FLAGS_$(1)) -shared -o $$@ $$(filter %.c %.cpp,$$^)
+lib/rcc_plugin_$(1)$$(PLUGIN_EXT): $$(wildcard plugins/$(1)/*.c plugins/$(1)/*.cpp) src/plugin.h $$(PLUGIN_DEPS_$(1))
+	$$(if $$(filter %.cpp,$$^),$$(CXX) $$(PLUGIN_CXXFLAGS),$$(CC) $$(PLUGIN_CFLAGS)) $$(PLUGIN_FLAGS_$(1)) $$(PLUGIN_SHARED) -o $$@ $$(filter %.c %.cpp,$$^)
 endef
 $(foreach p,$(PLUGIN_NAMES),$(eval $(call PLUGIN_RULE,$(p))))
 
@@ -354,8 +368,8 @@ check-plugins: $(TARGET) $(PLUGIN_LIBS)
 	@for p in $(PLUGIN_NAMES); do [ ! -f plugins/$$p/test.sh ] || sh plugins/$$p/test.sh ./$(TARGET) || exit 1; done
 # Next to rcc_lib.so, where the installed rcc looks for them.
 install-plugins: $(PLUGIN_LIBS)
-	install -d "$(DESTDIR)$(LIBDIR)"
-	install -m 755 $(PLUGIN_LIBS) "$(DESTDIR)$(LIBDIR)/"
+	install -d "$(PLUGIN_INSTDIR)"
+	install -m 755 $(PLUGIN_LIBS) "$(PLUGIN_INSTDIR)/"
 
 src/keywords.h: src/keywords.gperf src/keyword_ids.h
 	$(GPERF) -m 10 --output-file=$@.tmp src/keywords.gperf
@@ -547,6 +561,7 @@ ifeq ($(OS),Windows_NT)
 	install -m 755 $(INST_RCC_LIB) "$(if $(DESTDIR),$(DESTDIR)$(subst C:,,$(LIBDIR)),$(LIBDIR))/$(RCC_LIB)"
 	install -m 644 $(LIBDFP_A) "$(if $(DESTDIR),$(DESTDIR)$(subst C:,,$(LIBDIR)),$(LIBDIR))/"
 	if test -n "$(MINGW_O)"; then install -d "$(if $(DESTDIR),$(DESTDIR)$(subst C:,,$(LIBDIR)),$(LIBDIR))"; install -m 644 $(MINGW_O) "$(if $(DESTDIR),$(DESTDIR)$(subst C:,,$(LIBDIR)),$(LIBDIR))/"; fi
+	@for p in $(wildcard $(PLUGIN_LIBS)); do echo install -m 755 $$p "$(PLUGIN_INSTDIR)/"; install -m 755 $$p "$(PLUGIN_INSTDIR)/" || exit 1; done
 else
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(INCDIR)" "$(DESTDIR)$(DOCDIR)" "$(DESTDIR)$(LIBDIR)"
 	install -m 755 $(INST_TARGET) "$(DESTDIR)$(BINDIR)/rcc" || sudo install -m 755 $(INST_TARGET) "$(DESTDIR)$(BINDIR)/rcc"
@@ -554,7 +569,7 @@ else
 	install -m 644 README.md docs/*.md test/tcc_test*.md test_report*.md LICENSE bench/bench_report*.md "$(DESTDIR)$(DOCDIR)/"
 	if test -n "$(RCC_LIB_SONAME)"; then install -m 644 $(INST_RCC_LIB) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB_SONAME)" && ln -sf $(RCC_LIB_SONAME) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB)"; else install -m 644 $(INST_RCC_LIB) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB)"; fi
 	install -m 644 $(LIBDFP_A) "$(DESTDIR)$(LIBDIR)/"
-	@for p in $(wildcard $(PLUGIN_LIBS)); do echo install -m 755 $$p "$(DESTDIR)$(LIBDIR)/"; install -m 755 $$p "$(DESTDIR)$(LIBDIR)/" || exit 1; done
+	@for p in $(wildcard $(PLUGIN_LIBS)); do echo install -m 755 $$p "$(PLUGIN_INSTDIR)/"; install -m 755 $$p "$(PLUGIN_INSTDIR)/" || exit 1; done
 	@if test -n "$(MINGW_O)"; then install -m 644 $(MINGW_O) "$(DESTDIR)$(LIBDIR)/"; fi
 	@if test -n "$(DARWIN_O)"; then install -m 644 $(DARWIN_O) "$(DESTDIR)$(LIBDIR)/"; fi
 	@if command -v $(POD2MAN) > /dev/null 2>&1; then \

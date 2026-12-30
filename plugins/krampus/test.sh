@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Tests of the KRAMPUS plugin. It needs z3, and code for x86-64 or arm64.
 # Usage: sh plugins/krampus/test.sh [rcc]      (`make check-plugins`)
-# rcc finds lib/rcc_plugin_krampus.so by itself: lib/ is the library
-# directory of the rcc of the build tree.
+# rcc finds lib/rcc_plugin_krampus.so (.dylib, .dll) by itself: lib/ is the
+# library directory of the rcc of the build tree.
 #
 # A line of test/*.c with `// WARN: check` must get a warning of that check,
 # one with `// ALL: check` only with --krampus=all, and no other line any.
@@ -15,6 +15,11 @@ trap 'rm -rf "$tmp"' EXIT
 export LC_ALL=C
 failed=0
 ran=0
+case $(uname -s) in
+Darwin) ext=.dylib ;;
+MINGW* | MSYS* | CYGWIN*) ext=.dll ;;
+*) ext=.so ;;
+esac
 
 # marked FILE WORDS: "line check" of each mark in FILE that is one of WORDS
 marked() {
@@ -99,11 +104,11 @@ fi
 
 # Loading: by name, as a file, and what cannot be loaded.
 says "-fplugin=NAME" 0 "1 of 2 uses of memory proved bounded" -fplugin=krampus --prove -O2 -c $dir/prove.c
-says "-fplugin=FILE" 0 "1 of 2 uses of memory proved bounded" -fplugin=./lib/rcc_plugin_krampus.so --prove -O2 -c $dir/prove.c
+says "-fplugin=FILE" 0 "1 of 2 uses of memory proved bounded" -fplugin=./lib/rcc_plugin_krampus$ext --prove -O2 -c $dir/prove.c
 says "no such plugin" 1 "cannot load the plugin" -fplugin=nothing -c $dir/prove.c
 printf 'int rcc_plugin_abi = 0;\n' > "$tmp/not.c"
-if ${CC:-cc} -shared -fPIC "$tmp/not.c" -o "$tmp/not.so" 2> /dev/null; then
-    says "not a plugin" 1 "is not a plugin of rcc" "-fplugin=$tmp/not.so" -c $dir/prove.c
+if ${CC:-cc} -shared "$tmp/not.c" -o "$tmp/not$ext" 2> /dev/null; then
+    says "not a plugin" 1 "is not a plugin of rcc" "-fplugin=$tmp/not$ext" -c $dir/prove.c
 fi
 "$rcc" --plugins > "$tmp/out" 2>&1
 ran=$((ran + 1))
@@ -114,8 +119,8 @@ if ! grep -q "^krampus " "$tmp/out"; then
 fi
 
 # Assembly is looked at as it is, at its own lines.
-case $(uname -m) in
-x86_64 | amd64) says "assembly" 0 "lost.s:7: warning: result lost: fflush() in lost()" --krampus -c $dir/lost.s ;;
+case "$(uname -s) $(uname -m)" in
+"Linux x86_64") says "assembly" 0 "lost.s:7: warning: result lost: fflush() in lost()" --krampus -c $dir/lost.s ;;
 esac
 
 # The prover.

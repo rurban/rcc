@@ -1167,7 +1167,7 @@ machine code of each file that rcc compiles. rcc itself is built
 without them:
 
 ```sh
-make plugins           # lib/rcc_plugin_NAME.so of each plugins/NAME/
+make plugins           # lib/rcc_plugin_NAME.so of each plugins/NAME/ (.dylib on macOS, .dll on Windows)
 make check-plugins     # their tests
 make install-plugins   # into rcc's library directory, next to rcc_lib.so
 ```
@@ -1177,7 +1177,8 @@ plugins in its library directory (`/usr/local/lib/rcc`; `lib/` for the
 `rcc` of the build tree) and loads them only when they are asked for:
 
 - `-fplugin=NAME` loads `rcc_plugin_NAME.so` from there, and
-  `-fplugin=FILE` a file (a name with a `/` or with `.so`).
+  `-fplugin=FILE` a file (a name with a directory, or with the
+  extension of a plugin).
 - `-WNAME-..`, `-Wno-NAME-..` and `-Werror=NAME-..` load
   `rcc_plugin_NAME.so` if there is one.
 - Any other option that rcc does not know loads all that are there, to
@@ -1186,8 +1187,12 @@ plugins in its library directory (`/usr/local/lib/rcc`; `lib/` for the
 An option of a plugin turns it on; without one a compile loads no
 plugin and costs nothing. `rcc --plugins` lists them. Plugins are
 experimental: how they are written may change between releases, and
-rcc refuses one that was built for another interface. There are none
-on Windows yet.
+rcc refuses one that was built for another interface.
+
+The file of a plugin ends in `.so`, on macOS in `.dylib` and on Windows
+in `.dll`. A DLL is linked with `-static`: it has the C and C++
+libraries in it. To get the code of a C file, rcc runs `objdump`, which
+on Windows comes with binutils (MSYS2).
 
 ### krampus: memory checks, and `--prove`
 

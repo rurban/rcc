@@ -4,7 +4,8 @@ complete list of changes see the git log.
 
 * Changes in v1.2.6 (????-??-??) (Reini Urban)
 
-  Plugins: shared objects rcc_plugin_NAME.so in rcc's library directory
+  Plugins: shared objects rcc_plugin_NAME.so (.dylib on macOS, .dll on
+  Windows) in rcc's library directory
   (src/plugin.h), built and installed by `make plugins` and `make
   install-plugins`. rcc loads them for -fplugin=NAME, for -WNAME-.. and
   -Wno-NAME-.., and for other options that it does not know. A plugin gets

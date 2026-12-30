@@ -438,8 +438,9 @@ exit. See L</Plugins>.
 
 =item B<-fplugin=>I<name>
 
-Load the plugin F<rcc_plugin_I<name>.so> of rcc's library directory, or
-the file I<name> if it has a C</> or ends in C<.so>.
+Load the plugin F<rcc_plugin_I<name>.so> of rcc's library directory
+(F<.dylib> on macOS, F<.dll> on Windows), or the file I<name> if it has
+a directory or that extension.
 
 =item B<--help>
 
@@ -661,7 +662,8 @@ C<scripts/Makefile.host>) that invoke the preprocessor directly.
 
 =head2 Plugins
 
-Plugins are shared objects F<rcc_plugin_I<name>.so> in rcc's library
+Plugins are shared objects F<rcc_plugin_I<name>.so> (F<.dylib> on macOS,
+F<.dll> on Windows) in rcc's library
 directory (F</usr/local/lib/rcc>), which C<make plugins> and C<make
 install-plugins> build and install from the rcc source. rcc loads them
 when they are asked for: by B<-fplugin=>I<name>, by B<-W>I<name>B<->...,

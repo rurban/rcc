@@ -318,7 +318,7 @@ void help(void) {
            "-print-search-dirs  print install, include and library paths\n"
            "-dumpmachine        print target version\n"
            "-dumpversion        print gcc compatibility version\n"
-           "-fplugin=<name>     load the plugin rcc_plugin_<name>.so of " RCC_LIBDIR ", or the file <name>\n"
+           "-fplugin=<name>     load the plugin rcc_plugin_<name>" RCC_PLUGIN_EXT " of " RCC_LIBDIR ", or the file <name>\n"
            "--plugins           list the plugins of " RCC_LIBDIR " and of -fplugin=\n"
            "--help\n"
            "--version\n");

@@ -2,8 +2,8 @@
 // Plugins: shared objects that rcc loads, and that get the machine code of
 // each file rcc compiles, as assembly text. A plugin is plugins/NAME/*.c or
 // *.cpp with one RCC_PLUGIN = {...}; `make plugins` builds it as
-// lib/rcc_plugin_NAME.so, and `make install` puts it next to rcc_lib.so. See
-// plugins/krampus/krampus.cpp.
+// lib/rcc_plugin_NAME.so (.dylib on macOS, .dll on Windows), and `make
+// install` puts it next to rcc_lib.so. See plugins/krampus/krampus.cpp.
 //
 // rcc loads rcc_plugin_NAME.so from its library directory for -fplugin=NAME
 // and for -WNAME-.., -Wno-NAME-.. and -Werror=NAME-..; and all that are
@@ -100,9 +100,14 @@ typedef struct RccPluginHost {
 #ifndef RCC_H // a plugin: rcc itself has its rcc.h before this file
 
 // What rcc looks for in a plugin. RCC_PLUGIN defines them.
-extern const int rcc_plugin_abi;
-extern const RccPluginHost *rcc_plugin_host; // set by rcc when it loads the plugin
-extern const RccPlugin rcc_plugin;
+#ifdef _WIN32
+#define RCC_PLUGIN_EXPORT __declspec(dllexport)
+#else
+#define RCC_PLUGIN_EXPORT __attribute__((visibility("default")))
+#endif
+RCC_PLUGIN_EXPORT extern const int rcc_plugin_abi;
+RCC_PLUGIN_EXPORT extern const RccPluginHost *rcc_plugin_host; // set by rcc when it loads the plugin
+RCC_PLUGIN_EXPORT extern const RccPlugin rcc_plugin;
 #define RCC_PLUGIN \
     const int rcc_plugin_abi = RCC_PLUGIN_ABI; \
     const RccPluginHost *rcc_plugin_host; \
@@ -125,6 +130,15 @@ static inline void rcc_plugin_note(const char *file, int line, const char *text)
 }
 
 #else // rcc itself (main.c, plugin.c)
+
+// The file of a plugin is rcc_plugin_NAME and this.
+#ifdef _WIN32
+#define RCC_PLUGIN_EXT ".dll"
+#elif defined(__APPLE__)
+#define RCC_PLUGIN_EXT ".dylib"
+#else
+#define RCC_PLUGIN_EXT ".so"
+#endif
 
 struct Program;
 // Where the plugins are: rcc's library directory.
