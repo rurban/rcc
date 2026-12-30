@@ -867,10 +867,11 @@ would only duplicate `.eh_frame`, which gdb and `readelf -wF` read directly.
 `-g` does not change the generated code: the SSA IR backend compiles eligible
 functions even under `-g2`/`-g3` (verified: `-O2 -g` output is byte-identical
 to `-O2`), and the IR emitter produces line rows, `.eh_frame` and location
-lists itself. Only without `-g` is there no CFI, as before. On Windows the
-IR backend compiles under `-g` too: its unwind rules are the SEH codes, which
-the IR emitter writes with and without `-g`. On AArch64 and Mach-O `-g` still
-selects the AST backend.
+lists itself. Only without `-g` is there no CFI, as before. On the other
+targets the IR backend compiles under `-g` too and writes the line rows: the
+unwind rules there do not depend on `-g` (the SEH codes on Windows, none on
+AArch64 and Mach-O), and without location lists the code of `-O2 -g` is that
+of `-O2`.
 
 ### Linking and sections
 

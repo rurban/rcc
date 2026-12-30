@@ -2841,6 +2841,7 @@ bool ir_emit_arm64(Program *prog, IRFunc *f, bool emitting_local_copy) {
         for (int k = 0; k < b->nins; k++) {
             IRInstr *i = b->ins[k];
             if (i->op == IR_NOP || (!emitted(i))) continue;
+            if (i->line) cg_ir_line(ir_dbg_file(IR_LOC_FILE(i->line)), IR_LOC_LINE(i->line));
             emit_ins(b, i, nxt);
         }
     }

@@ -334,10 +334,14 @@ static void write_var(B *b, int var, IRBlock *blk, int val) { blk_cur(b, blk)[va
 // location lists dwarf_g3.c emits. No-op unless -g: without debug info no
 // DBGVAL is ever created, so codegen is untouched.
 static void dbg_write(B *b, LVar *var, int val) {
+#ifdef RCC_DWARF3
     if (!opt_g || b->fail || val == IR_NONE) return;
     IRInstr *d = emit(b, IR_DBGVAL, IRT_VOID);
     d->a = val;
     d->sym = (const char *)var;
+#else // no location lists on this target: -g leaves the IR as it is without
+    (void)b, (void)var, (void)val;
+#endif
 }
 
 static int read_var(B *b, int var, IRBlock *blk);
@@ -2155,14 +2159,10 @@ static bool fn_eligible(B *b) {
         fail(b, "function attribute");
         return false;
     }
-    if (
-#if !defined(RCC_CFI) && !defined(_WIN32)
-        // -g needs line rows and the unwind rules from the IR emitter: the
-        // CFI of x86-64 ELF, and on Windows the SEH codes that it writes
-        // with and without -g.
-        opt_g ||
-#endif
-        opt_ubsan || opt_asan || opt_float_cast_overflow || opt_sanitize_list || opt_stack_protector) {
+    // -g is no reason: both IR emitters write the line rows, and the unwind
+    // rules are the same as without it (CFI on x86-64 ELF, the SEH codes on
+    // Windows, none on AArch64 and Mach-O from either backend).
+    if (opt_ubsan || opt_asan || opt_float_cast_overflow || opt_sanitize_list || opt_stack_protector) {
         fail(b, "debug/sanitizer/stack-protector");
         return false;
     }
