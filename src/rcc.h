@@ -953,6 +953,7 @@ struct Function {
     char *name;
     char *asm_name;
     char *alias_target;
+    Token *tok; // its name in the definition (nested function: the '{'): where it is, for the plugins
     Type *ty;
     LVar *params;
     LVar *locals;

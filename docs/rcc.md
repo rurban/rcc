@@ -676,6 +676,8 @@ check. Never runs below `-O3`.
 | `-print-search-dirs`    | Print install/include/library search paths, then exit.                                                                           |
 | `-dumpmachine`          | Print the target triple, then exit.                                                                                              |
 | `-dumpversion`          | Print a GCC-compatible version string, then exit.                                                                                |
+| `-fplugin=name`         | Load the plugin `rcc_plugin_name.so` of rcc's library directory, or the file `name`. See [Plugins](#plugins).                    |
+| `--plugins`             | List the plugins of rcc's library directory and of `-fplugin=`, then exit.                                                       |
 | `--help`                | Print the built-in option summary, then exit.                                                                                    |
 | `--version`             | Print rcc's version and target triple, then exit.                                                                                |
 
@@ -1157,6 +1159,150 @@ conformance macros), plus rcc-specific macros:
 | `__builtin_atomic_arith_add/sub/or`                                         | Redirected to `__atomic_{add,sub,or}_fetch` (libgit2/libgc compatibility).                            |
 | `__APPLE__`, `__leading_underscore`, `__MACH__`                             | Only when rcc itself is host-compiled on Apple.                                                       |
 | `__LLP64__`                                                                 | Only on `_WIN32` host builds.                                                                         |
+
+## Plugins
+
+A plugin is a shared object that rcc loads, and that looks at the
+machine code of each file that rcc compiles. rcc itself is built
+without them:
+
+```sh
+make plugins           # lib/rcc_plugin_NAME.so of each plugins/NAME/
+make check-plugins     # their tests
+make install-plugins   # into rcc's library directory, next to rcc_lib.so
+```
+
+`make install` installs those that were built, too. rcc looks for
+plugins in its library directory (`/usr/local/lib/rcc`; `lib/` for the
+`rcc` of the build tree) and loads them only when they are asked for:
+
+- `-fplugin=NAME` loads `rcc_plugin_NAME.so` from there, and
+  `-fplugin=FILE` a file (a name with a `/` or with `.so`).
+- `-WNAME-..`, `-Wno-NAME-..` and `-Werror=NAME-..` load
+  `rcc_plugin_NAME.so` if there is one.
+- Any other option that rcc does not know loads all that are there, to
+  ask them whether it is theirs: `rcc --prove` works as it is.
+
+An option of a plugin turns it on; without one a compile loads no
+plugin and costs nothing. `rcc --plugins` lists them. Plugins are
+experimental: how they are written may change between releases, and
+rcc refuses one that was built for another interface. There are none
+on Windows yet.
+
+### krampus: memory checks, and `--prove`
+
+[KRAMPUS](https://github.com/chadbrewbaker/krampus) warns of memory
+trouble at the line of the source. It looks at each file from two
+sides: at the source as rcc parsed it, and at the code that rcc made of
+it (or at a `.s` file as it is). What both sides see is said once.
+With `--prove` an SMT solver (`z3`, which must be installed) tries to
+prove for each function that its stack and what it asks of `malloc`,
+`calloc` or `realloc` are bounded, and there is a warning where it
+cannot.
+
+```sh
+rcc --prove -O2 -g main.c -o main   # --prove needs -O2 or higher
+```
+
+```
+main.c:4: warning: memory not proved bounded: malloc() in g(). Cannot prove that malloc() is bounded: nothing here keeps the size at 16,777,216 bytes or less; it could be 16,777,224. Fix: check the size against a limit first, below zero too. [-Wkrampus-unproved]
+main.c: note: 1 of 4 uses of memory proved bounded
+```
+
+| Option                | Meaning                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| `--krampus`           | The checks of the table below that are on by default.                                  |
+| `--krampus=all`       | `--krampus`, and what is usual in C: the checks and cases marked "all".                |
+| `--prove`             | `--krampus`, and warn where memory is not proved bounded. Needs `-O2` or higher.       |
+| `--prove-stack=BYTES` | `--prove` with that bound for the stack of a function (default 262144).                |
+| `--prove-heap=BYTES`  | `--prove` with that bound for one allocation (default 16777216).                       |
+| `-Wkrampus-CHECK`     | Turn one check on, in all its cases. Without `--krampus` it is the only one that runs. |
+| `-Wno-krampus-CHECK`  | Turn one check off.                                                                    |
+
+Each warning ends in the option of its check, as `[-Wkrampus-copy]`.
+
+| CHECK       | Warns of                                                                    | Seen in      | On with     |
+| ----------- | --------------------------------------------------------------------------- | ------------ | ----------- |
+| `gets`      | `gets`, which has no limit                                                  | source, code | `--krampus` |
+| `copy`      | `strcpy`, `strcat`, `stpcpy`, `sprintf`, `vsprintf`, `wcscpy`, `wcscat`     | source, code | `--krampus` |
+| `dynamic`   | stack of a computed size: `alloca`, `T a[n]`                                | source, code | `--krampus` |
+| `ignored`   | a result that nobody looks at: `fclose(f);`, `write`, `rename`, `malloc` .. | source, code | `--krampus` |
+| `byvalue`   | an argument of more than 16384 bytes passed by value                        | source       | `--krampus` |
+| `recursion` | a function that can reach itself, also by way of others in the file         | source, code | `--krampus` |
+| `balance`   | a stack pointer that is not restored on a way out                           | code         | `--krampus` |
+| `grows`     | stack that is taken in a loop                                               | code         | `--krampus` |
+| `below`     | reads and writes below the stack pointer                                    | code         | `--krampus` |
+| `frame`     | more than 64 KB of stack in one function                                    | code         | `--krampus` |
+| `unseen`    | the result of `malloc`, `fopen` .. used before it is checked                | code         | `--krampus` |
+| `kernel`    | system calls by number, `syscall()`, `mmap` of a file (a note)              | code         | `--krampus` |
+| `passed`    | a result of `fclose`, `write` .. that only the caller could look at         | code         | `--krampus` |
+| `data`      | a loop over a pointer that ends only when the data says so                  | code         | all         |
+| `alloc`     | allocation in a loop that frees nothing                                     | code         | all         |
+| `unproved`  | stack or heap that z3 cannot prove bounded                                  | code         | `--prove`   |
+
+- The checks of the source are exact at every `-O` and without `-g`:
+  the line is that of the call. `(void)fclose(f);` says that a result
+  is dropped on purpose, and there is no warning. Only the calls that
+  KRAMPUS lists count, of the C library, POSIX and libuv: not those of
+  a function that the file defines.
+- `passed` is for a result that the function hands to its caller. With
+  `--krampus` it is said of `fclose`, `fflush`, `fsync`, `rename`,
+  `ftruncate`, `write` and `fwrite`, and not where the source shows
+  that the function returns it (`return fclose(f);`); with
+  `--krampus=all` or `-Wkrampus-passed` of every such call.
+- The checks of the code see what the source does not show: what the
+  compiler made of it, and hand-written assembly.
+- `--prove` on a C file needs `-O2` or higher and is an error without
+  (`--prove needs -O2 or higher`). The prover follows registers, not
+  memory: below `-O2` values are read back from the stack, so a check
+  of the size in the source is not seen and the allocation after it is
+  not proved. Assembly files (`.s`, `.S`) are proved as they are.
+- "Proved" holds for every input. What is not proved may still be fine:
+  each function is looked at by itself, without what its callers know.
+- With `-g` a warning of the code is at the line of the instruction,
+  without it at the line of the function.
+- `-Werror` makes errors of the warnings. `-save-temps` keeps the code
+  that the plugin got as `<name>.plugins.s`.
+- The code is read back from the object file with `objdump`, as for
+  `-S`. Tested on x86-64 and arm64 Linux.
+- `KRAMPUS_SOLVER` names another solver command (default
+  `z3 -t:3000 -smt2`).
+
+The plugin is C++20 (rcc is not, and does not link it). `make plugins`
+takes KRAMPUS from `../krampus` if that is a checkout, else it clones
+it into `build/krampus`; `make plugins KRAMPUS=dir` names another one.
+
+### Writing a plugin
+
+A plugin is `plugins/NAME/` with C or C++ files that include
+`src/plugin.h` and define one `RCC_PLUGIN`:
+
+```c
+#include "plugin.h"
+#include <string.h>
+static bool option(const char *arg) { return !strcmp(arg, "--count-calls"); }
+static void code(const RccPluginCode *c) {
+    int n = 0;
+    for (const char *p = c->text; (p = strstr(p, "\tcall")); p++) n++;
+    rcc_plugin_note(c->source, 0, n ? "has calls" : "has no calls");
+}
+RCC_PLUGIN = {.name = "calls", .about = "says whether a file calls anything", .option = option, .code = code};
+```
+
+`option` gets each option that rcc does not know and says whether it is
+its own, which turns the plugin on. `code` gets the code of each input
+file in GNU as syntax (AT&T on x86-64): functions, labels, calls and
+jumps by symbol, and `.loc` for the lines. For a C file it also gets
+what the parser saw of each function, before any optimization: its
+line, its parameters and their sizes, and its calls, each with its
+line and what becomes of the result. `rcc_plugin_warning`,
+`rcc_plugin_error` and `rcc_plugin_note` report at a file and line; a
+warning names its check, and `-WNAME-check` and `-Wno-NAME-check` come
+to `option` like any other option. A plugin links nothing of rcc: rcc
+hands it these functions when it loads it. `plugins/NAME/test.sh`, if
+there, is run by `make check-plugins`, and `plugins/NAME/plugin.mk` is
+included by the Makefile (`plugins/krampus/plugin.mk` sets
+`PLUGIN_FLAGS_krampus` to an include path there).
 
 ## Environment variables
 

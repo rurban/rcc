@@ -10202,11 +10202,13 @@ static Token *parse_nested_function_def(Token **rest, Token *tok, Type *fty,
     }
 
     LVar *fn_locals = NULL;
+    Token *open_tok = tok;
     Node *body = compound_stmt_ex(&tok, tok, &fn_locals, false);
 
     Function *fn = arena_alloc(sizeof(Function));
     fn->name = decl_name;
     fn->asm_name = mangled_name;
+    fn->tok = open_tok;
     fn->ty = fty;
     fn->params = params;
     fn->locals = fn_locals;
@@ -16432,22 +16434,22 @@ Program *parse(Token *tok) {
                 if (equalc(tok, "{")) {
                     if (attr.is_typedef)
                         error_tok(tok, "typedef cannot have function body");
+                    // The declarator's own identifier token (matching
+                    // gcc's "int f(void)" column), not the '{' that ends
+                    // it: where the function is, for diagnostics.
+                    Token *name_tok = tok;
+                    for (Token *t = decl_start; t && t != tok; t = t->next)
+                        if (t->kind == TK_IDENT && t->name == name) {
+                            name_tok = t;
+                            break;
+                        }
                     // C11 6.9p3: at most one external definition per
                     // identifier in this TU (a function's own symbol is
                     // always registered above by this point, prototype
-                    // or not). Point at the declarator's own identifier
-                    // token (matching gcc's "int f(void)" column), not
-                    // the '{' that merely triggered this check.
+                    // or not).
                     LVar *prior_def = find_global_name(name);
-                    if (prior_def && prior_def->has_definition) {
-                        Token *name_tok = tok;
-                        for (Token *t = decl_start; t && t != tok; t = t->next)
-                            if (t->kind == TK_IDENT && t->name == name) {
-                                name_tok = t;
-                                break;
-                            }
+                    if (prior_def && prior_def->has_definition)
                         error_tok(name_tok, "redefinition of '%s'", name);
-                    }
                     if (prior_def)
                         prior_def->has_definition = true;
 
@@ -16518,6 +16520,7 @@ Program *parse(Token *tok) {
                     current_fn_postcond_binds = NULL;
                     Function *fn = arena_alloc(sizeof(Function));
                     fn->name = name;
+                    fn->tok = name_tok;
                     LVar *fn_sym2 = find_global_name(name);
                     fn->asm_name = def_asm_name ? def_asm_name
                                                 : (fn_sym2 ? fn_sym2->asm_name : NULL);

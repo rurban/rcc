@@ -4,6 +4,21 @@ complete list of changes see the git log.
 
 * Changes in v1.2.6 (????-??-??) (Reini Urban)
 
+  Plugins: shared objects rcc_plugin_NAME.so in rcc's library directory
+  (src/plugin.h), built and installed by `make plugins` and `make
+  install-plugins`. rcc loads them for -fplugin=NAME, for -WNAME-.. and
+  -Wno-NAME-.., and for other options that it does not know. A plugin gets
+  the machine code of each input file as GNU as text. The first one is
+  KRAMPUS (github.com/chadbrewbaker/krampus): --krampus warns of memory
+  trouble at the line of the source, by the source as it was parsed
+  (copies without a limit, dropped results, large arguments by value,
+  recursion) and by that code (stack and heap). --krampus=all adds what
+  is usual in C, -Wkrampus-CHECK and -Wno-krampus-CHECK turn one check
+  on or off, and --prove asks z3 whether the stack and the allocations
+  of each function are bounded (-O2 or higher; --prove-stack=BYTES,
+  --prove-heap=BYTES). --plugins lists the plugins, `make
+  check-plugins` tests them.
+
   _Decimal32/64/128 fixes: multiplying, dividing or comparing a decimal
   with an integer (x * 2, x < 2) used the integer's bits as a decimal
   value; compound assignments (x *= 2), ?: with a decimal result,

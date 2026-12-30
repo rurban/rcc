@@ -7,6 +7,7 @@
 uint8_t rcc_default_visibility = STV_DEFAULT; // -fvisibility=... default
 #include "link.h"
 #include "bitint_rt.h"
+#include "plugin.h"
 #include <stdarg.h>
 #ifdef _WIN32
 #include <process.h>
@@ -317,8 +318,11 @@ void help(void) {
            "-print-search-dirs  print install, include and library paths\n"
            "-dumpmachine        print target version\n"
            "-dumpversion        print gcc compatibility version\n"
+           "-fplugin=<name>     load the plugin rcc_plugin_<name>.so of " RCC_LIBDIR ", or the file <name>\n"
+           "--plugins           list the plugins of " RCC_LIBDIR " and of -fplugin=\n"
            "--help\n"
            "--version\n");
+    rcc_plugins_help();
 }
 
 // Optimization level: -1 = no -O flag given at all (rcc's own hybrid
@@ -563,7 +567,17 @@ static bool has_object_magic(const char *path) {
 // RCC_NO_MAIN: the copy of this file in the static rcc_lib archive, linked
 // into programs with their own main()
 #ifndef RCC_NO_MAIN
+// The objdump that goes with GCC: "gcc" -> "objdump",
+// "aarch64-linux-gnu-gcc" -> "aarch64-linux-gnu-objdump".
+static const char *objdump_name(void) {
+    size_t gcc_len = strlen(GCC);
+    if (gcc_len > 4 && !strcmp(GCC + gcc_len - 4, "-gcc"))
+        return format("%.*s-objdump", (int)(gcc_len - 4), GCC);
+    return "objdump";
+}
+
 int main(int argc, char **argv) {
+    rcc_plugins_dir = RCC_LIBDIR;
 #ifdef __x86_64__
     // SSE4.2 runtime detection (x86_64 only)
     sse42_available = __builtin_cpu_supports("sse4.2");
@@ -625,6 +639,12 @@ int main(int argc, char **argv) {
         }
         if (!strcmp(argv[i], "--version")) {
             printf("rcc %s %s\n", VERSION, MACHINE);
+            return 0;
+        }
+        if (!strcmp(argv[i], "--plugins")) {
+            for (int k = 1; k < argc; k++)
+                if (!strncmp(argv[k], "-fplugin=", 9) && !rcc_plugins_load(argv[k] + 9)) return 1;
+            rcc_plugins_list();
             return 0;
         }
         if (!strcmp(argv[i], "-dumpversion")) {
@@ -739,6 +759,8 @@ int main(int argc, char **argv) {
             opt_dryrun = true;
         } else if (!strcmp(argv[i], "-dM")) {
             opt_dM = true;
+        } else if (!strncmp(argv[i], "-fplugin=", 9)) {
+            if (!rcc_plugins_load(argv[i] + 9)) return 1;
         } else if (!strcmp(argv[i], "-fdump-ast")) {
             opt_fdump_ast = true;
         } else if (!strcmp(argv[i], "-fdump-ast-optimized")) {
@@ -1136,7 +1158,8 @@ int main(int argc, char **argv) {
             // effectively -fwrapv at all times.
         } else if (!strncmp(argv[i], "-Wno-", 5) ||
                    !strncmp(argv[i], "-Werror=", 8)) {
-            ; // silently ignored
+            // One of a plugin's own (plugin.h), else silently ignored.
+            rcc_plugins_option(argv[i]);
         } else if (!strcmp(argv[i], "-pedantic-errors") || !strcmp(argv[i], "--pedantic-errors")) {
             opt_Werror = true;
             opt_pedantic = true;
@@ -1193,6 +1216,8 @@ int main(int argc, char **argv) {
                 rcc_default_visibility = STV_PROTECTED;
             else
                 fprintf(stderr, "rcc: warning: ignored unknown visibility '%s'\n", v);
+        } else if (argv[i][0] == '-' && argv[i][1] != '\0' && rcc_plugins_option(argv[i])) {
+            // An option of a plugin (plugin.h), which is on now.
         } else if (argv[i][0] == '-' && argv[i][1] != '\0') {
             // Real GCC/clang always hard-error on an unrecognized
             // non-warning flag (-f.../-m.../etc.), with or without
@@ -1383,6 +1408,7 @@ int main(int argc, char **argv) {
                     return 1;
                 }
                 objfile_free(&obj);
+                if (rcc_plugins_on()) rcc_plugins_asm(cur_path, asm_text, !is_dot_cap_s);
                 if (!opt_S) {
                     OutPath *p = arena_alloc(sizeof(OutPath));
                     p->path = asm_path;
@@ -1470,6 +1496,10 @@ int main(int argc, char **argv) {
             fprintf(stderr, "  typecheck   %-20s: %6llu us\n", cur_path,
                     (unsigned long long)ticks_us(timer_sub(timer_end(), t0)));
 
+        // The plugins get the calls of each function as they were written:
+        // the optimizer inlines and rewrites them.
+        if (rcc_plugins_on()) rcc_plugins_parsed(prog);
+
         // CTFE runs only with -O1; peephole skipped with -O0.
         if (opt_O >= 1 || opt_finline || opt_funroll) {
             t0 = opt_time ? timer_start() : 0;
@@ -1526,28 +1556,22 @@ int main(int argc, char **argv) {
                 return 1;
             }
             objfile_free(obj);
+            // The plugins that are on get the code of this file, read back
+            // from the object as -S does. -save-temps keeps what they get.
+            if (rcc_plugins_on()) {
+                if (!path_is_shell_safe(tmp_obj_path)) {
+                    fprintf(stderr, "rcc: error: path contains unsafe characters for the plugins: %s\n", tmp_obj_path);
+                    return 1;
+                }
+                char *keep = opt_save_temps ? replace_ext(path_basename(cur_path), ".plugins.s") : NULL;
+                if (!rcc_plugins_object(cur_path, tmp_obj_path, objdump_name(), prog, keep)) {
+                    if (opt_S) remove(tmp_obj_path);
+                    return 1;
+                }
+            }
             if (opt_S) {
                 char cmd[2048];
-                // Derive objdump name from GCC: "gcc" -> "objdump",
-                // "aarch64-linux-gnu-gcc" -> "aarch64-linux-gnu-objdump"
-                const char *objdump = "objdump";
-                size_t gcc_len = strlen(GCC);
-                if (gcc_len > 4 && GCC[gcc_len - 1] == 'c' && GCC[gcc_len - 2] == 'c' && GCC[gcc_len - 3] == 'g' && GCC[gcc_len - 4] == '-') {
-                    // Cross-compiler: strip trailing "-gcc", append "-objdump"
-                    char *triple = xmalloc(gcc_len - 3);
-                    if (triple) {
-                        assert(gcc_len > 4);
-                        memcpy(triple, GCC, gcc_len - 4);
-                        triple[gcc_len - 4] = '\0';
-                        size_t len = strlen(triple) + 9;
-                        char *xobj = xmalloc(len);
-                        if (xobj) {
-                            snprintf(xobj, len, "%s-objdump", triple);
-                            objdump = xobj;
-                        }
-                        free(triple);
-                    }
-                }
+                const char *objdump = objdump_name();
                 // CodeQL cpp/command-line-injection, cpp/uncontrolled-
                 // process-operation: tmp_obj_path/asm_path (from -o / the
                 // input filename) are embedded in a system() command

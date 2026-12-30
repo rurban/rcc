@@ -48,7 +48,8 @@ repos:
       # rather than pre-commit provisioning its own Go build, so it picks
       # up ./checkmake.ini and any local fixes not yet released upstream.
       - id: checkmake-system
-        exclude: tinycc/.*
+        # plugin.mk: a piece that the Makefile includes, with no targets of its own
+        exclude: tinycc/.*|plugins/.*/plugin\.mk
 
   - repo: https://github.com/pre-commit/mirrors-clang-format
     rev: v22.1.8

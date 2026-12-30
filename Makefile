@@ -54,7 +54,7 @@ CFLAGS += -flto=thin
 #endif
 endif
 
-SRCS = src/main.c src/lexer.c src/preprocess.c src/parser.c src/type.c src/codegen.c src/cg_builtins.c src/cg_vectors.c src/cg_opt.c src/opt.c src/alloc.c src/unicode.c src/keywords.c src/obj.c src/asm.c src/link.c
+SRCS = src/main.c src/lexer.c src/preprocess.c src/parser.c src/type.c src/codegen.c src/cg_builtins.c src/cg_vectors.c src/cg_opt.c src/opt.c src/alloc.c src/unicode.c src/keywords.c src/obj.c src/asm.c src/link.c src/plugin.c
 
 # libdwarf (producer half, libdwarfp) is optional: when a usable libdwarfp is
 # found, -g DWARF sections are generated through it (src/obj_libdwarf.c);
@@ -95,6 +95,11 @@ DEF_INCDIR = -DRCC_INCDIR='"$(RCC_INCDIR)"'
 DEF_LIBDIR = -DRCC_LIBDIR='"$(RCC_LIBDIR)"'
 VERSION ?= $(shell git describe --tags --always 2>/dev/null || echo "v1.2.3")
 MACHINE ?= $(shell $(CC) -dumpmachine 2>/dev/null || echo "unknown")
+# dlopen, for the plugins (src/plugin.c): a library of its own before glibc 2.34.
+ifneq ($(findstring linux,$(MACHINE)),)
+TARGET_EXT += -ldl
+INST_TARGET_EXT += -ldl
+endif
 
 ifneq ($(findstring apple,$(MACHINE)),)
 SRCS += src/macho_write.c src/link_macho.c src/arm64_enc.c src/ir_core.c src/ir_build.c src/ir_inline.c src/ir_opt.c src/ir_arm64.c
@@ -326,6 +331,32 @@ $(TARGET): $(TARGET_DEPS) $(LIBDFP_A)
 $(RCC_LIB): $(OBJS) src/lib$(OBJ_EXT) $(MINGW_O) $(LIBDFP_A)
 	$(CC) $(CFLAGS) $(RCC_LIB_LDFLAGS) $(LDFLAGS) -o $@ src/lib$(OBJ_EXT) $(TARGET_EXT) $(LIBDFP_A) -lm
 
+# Plugins (src/plugin.h, docs/rcc.md "Plugins"): shared objects that rcc
+# loads from its library directory. `make plugins` builds
+# lib/rcc_plugin_NAME.so of each plugins/NAME/, from its *.c or its *.cpp.
+# plugins/NAME/plugin.mk may set PLUGIN_FLAGS_NAME, and PLUGIN_DEPS_NAME for
+# what else it is made of. rcc itself needs none of them, and no C++.
+PLUGIN_NAMES := $(notdir $(patsubst %/,%,$(wildcard plugins/*/)))
+PLUGIN_LIBS = $(foreach p,$(PLUGIN_NAMES),lib/rcc_plugin_$(p).so)
+PLUGIN_CFLAGS = -std=c11 -Wall -Wextra -O2 -g -fPIC -Isrc
+PLUGIN_CXXFLAGS = -std=c++20 -O2 -g -fPIC -Isrc
+-include $(foreach p,$(PLUGIN_NAMES),plugins/$(p)/plugin.mk)
+
+define PLUGIN_RULE
+lib/rcc_plugin_$(1).so: $$(wildcard plugins/$(1)/*.c plugins/$(1)/*.cpp) src/plugin.h $$(PLUGIN_DEPS_$(1))
+	$$(if $$(filter %.cpp,$$^),$$(CXX) $$(PLUGIN_CXXFLAGS),$$(CC) $$(PLUGIN_CFLAGS)) $$(PLUGIN_FLAGS_$(1)) -shared -o $$@ $$(filter %.c %.cpp,$$^)
+endef
+$(foreach p,$(PLUGIN_NAMES),$(eval $(call PLUGIN_RULE,$(p))))
+
+plugins: $(PLUGIN_LIBS)
+# The tests of the plugins that have some: plugins/NAME/test.sh.
+check-plugins: $(TARGET) $(PLUGIN_LIBS)
+	@for p in $(PLUGIN_NAMES); do [ ! -f plugins/$$p/test.sh ] || sh plugins/$$p/test.sh ./$(TARGET) || exit 1; done
+# Next to rcc_lib.so, where the installed rcc looks for them.
+install-plugins: $(PLUGIN_LIBS)
+	install -d "$(DESTDIR)$(LIBDIR)"
+	install -m 755 $(PLUGIN_LIBS) "$(DESTDIR)$(LIBDIR)/"
+
 src/keywords.h: src/keywords.gperf src/keyword_ids.h
 	$(GPERF) -m 10 --output-file=$@.tmp src/keywords.gperf
 	sed -e's,unsigned int hval = len;,unsigned int hval = len \& UINT_MAX;,' \
@@ -523,6 +554,7 @@ else
 	install -m 644 README.md docs/*.md test/tcc_test*.md test_report*.md LICENSE bench/bench_report*.md "$(DESTDIR)$(DOCDIR)/"
 	if test -n "$(RCC_LIB_SONAME)"; then install -m 644 $(INST_RCC_LIB) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB_SONAME)" && ln -sf $(RCC_LIB_SONAME) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB)"; else install -m 644 $(INST_RCC_LIB) "$(DESTDIR)$(LIBDIR)/$(RCC_LIB)"; fi
 	install -m 644 $(LIBDFP_A) "$(DESTDIR)$(LIBDIR)/"
+	@for p in $(wildcard $(PLUGIN_LIBS)); do echo install -m 755 $$p "$(DESTDIR)$(LIBDIR)/"; install -m 755 $$p "$(DESTDIR)$(LIBDIR)/" || exit 1; done
 	@if test -n "$(MINGW_O)"; then install -m 644 $(MINGW_O) "$(DESTDIR)$(LIBDIR)/"; fi
 	@if test -n "$(DARWIN_O)"; then install -m 644 $(DARWIN_O) "$(DESTDIR)$(LIBDIR)/"; fi
 	@if command -v $(POD2MAN) > /dev/null 2>&1; then \
@@ -586,7 +618,7 @@ leanclean:
 	if command -v git > /dev/null 2>&1 && test -e tinycc/.git; then (cd tinycc && git reset --hard && git clean -dxf tests/tests2); fi
 	if command -v git > /dev/null 2>&1 && test -e c-testsuite/.git; then (cd c-testsuite && git clean -dxf .); fi
 clean:
-	rm -f $(OBJS) $(TARGET) $(RUN_TESTS) $(RCC_LIB) rcc_prof src/sysinc_paths.h src/gcc_predefined.h src/keywords.h.tmp fred.txt *.s qemu*.core test/torture/core.* docs/rcc.1 src/*.obj src/*.darwin.o src/*.arm64.o src/*.musl.o lib/rcc_mingw$(OBJ_EXT) lib/rcc_darwin$(OBJ_EXT) test-tcc-*.summary test-ctest-*.summary test-compliance-*.summary $(INST_TARGET) $(INST_OBJS) $(INST_RCC_LIB) $(INST_RCC_LIB_A) src/main-lib$(INST_OBJ_EXT)
+	rm -f $(OBJS) $(TARGET) $(PLUGIN_LIBS) $(RUN_TESTS) $(RCC_LIB) rcc_prof src/sysinc_paths.h src/gcc_predefined.h src/keywords.h.tmp fred.txt *.s qemu*.core test/torture/core.* docs/rcc.1 src/*.obj src/*.darwin.o src/*.arm64.o src/*.musl.o lib/rcc_mingw$(OBJ_EXT) lib/rcc_darwin$(OBJ_EXT) test-tcc-*.summary test-ctest-*.summary test-compliance-*.summary $(INST_TARGET) $(INST_OBJS) $(INST_RCC_LIB) $(INST_RCC_LIB_A) src/main-lib$(INST_OBJ_EXT)
 	if command -v git > /dev/null 2>&1 && test -e tinycc/.git; then (cd tinycc && git reset --hard && git clean -dxf tests/tests2); fi
 	if command -v git > /dev/null 2>&1 && test -e c-testsuite/.git; then (cd c-testsuite && git clean -dxf .); fi
 
@@ -597,5 +629,5 @@ TAGS: $(SRCS) src/rcc.h
 .PHONY: test-full test-torture test-unit check-unit test-compliance check-compliance test-ctest check-ctest test-link check-link
 .PHONY: test-o2 check-o2
 .PHONY: test-thirdparty check-thirdparty thirdparty-list
-.PHONY: lint lint-changed bench install dist release prof man tcc FORCE
+.PHONY: lint lint-changed bench install dist release prof man tcc plugins check-plugins install-plugins FORCE
 FORCE:

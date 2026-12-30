@@ -431,6 +431,16 @@ Print the target triple, then exit.
 
 Print a GCC-compatible version string, then exit.
 
+=item B<--plugins>
+
+List the plugins of rcc's library directory and of B<-fplugin=>, then
+exit. See L</Plugins>.
+
+=item B<-fplugin=>I<name>
+
+Load the plugin F<rcc_plugin_I<name>.so> of rcc's library directory, or
+the file I<name> if it has a C</> or ends in C<.so>.
+
 =item B<--help>
 
 Print the built-in option summary, then exit.
@@ -646,6 +656,63 @@ has no "assume missing headers are generated" mode to suppress).
 Equivalent to B<-MD> B<-MF> I<file> / B<-MMD> B<-MF> I<file>, the
 spelling used by driver wrappers (e.g. the Linux kernel/BusyBox Kbuild
 C<scripts/Makefile.host>) that invoke the preprocessor directly.
+
+=back
+
+=head2 Plugins
+
+Plugins are shared objects F<rcc_plugin_I<name>.so> in rcc's library
+directory (F</usr/local/lib/rcc>), which C<make plugins> and C<make
+install-plugins> build and install from the rcc source. rcc loads them
+when they are asked for: by B<-fplugin=>I<name>, by B<-W>I<name>B<->...,
+B<-Wno->I<name>B<->... and B<-Werror=>I<name>B<->..., and all of them
+when it meets another option that it does not know. Without a plugin
+that takes them, the options below are unknown to rcc. See "Plugins"
+in F<docs/rcc.md>.
+
+=over 4
+
+=item B<--krampus>
+
+Run the checks of KRAMPUS (L<https://github.com/chadbrewbaker/krampus>)
+on each input file: on its source as rcc parsed it, and on the machine
+code that rcc made of it, or on a F<.s> file as it is. They warn of
+copies without a limit (C<strcpy>, C<sprintf>, C<gets>), stack of a
+computed size (C<alloca>, C<T a[n]>), results that nobody looks at
+(C<fclose(f);>), large arguments by value, recursion, a stack pointer
+that is not restored, stack that grows in a loop, accesses below the
+stack pointer, large stack frames, and allocations that are used before
+they are checked. The warnings are at the line of the source and end in
+the option of their check, as C<[-Wkrampus-copy]>. B<-Werror> makes
+errors of them.
+
+=item B<--krampus=all>
+
+B<--krampus>, and what is usual in C: loops over a pointer that end
+only when the data says so, allocation in a loop that frees nothing,
+and results that are left to the caller.
+
+=item B<-Wkrampus->I<check>, B<-Wno-krampus->I<check>
+
+Turn one check of KRAMPUS on or off. Without B<--krampus> a check that
+is turned on is the only one that runs. I<check> is one of C<balance>,
+C<grows>, C<below>, C<gets>, C<dynamic>, C<frame>, C<recursion>,
+C<data>, C<copy>, C<alloc>, C<ignored>, C<passed>, C<unseen>,
+C<kernel>, C<byvalue>, C<unproved>; see "Plugins" in F<docs/rcc.md>.
+
+=item B<--prove>
+
+B<--krampus>, and ask an SMT solver (B<z3>, which must be installed)
+whether the stack of each function and what it asks of C<malloc>,
+C<calloc> or C<realloc> are bounded; warn where that cannot be proved.
+B<--prove> on a C file needs B<-O2> or higher and is an error without:
+the prover follows registers, not memory, and below B<-O2> values are
+read back from the stack. Assembly files are proved as they are.
+
+=item B<--prove-stack=>I<bytes>, B<--prove-heap=>I<bytes>
+
+B<--prove> with that bound for the stack of a function (default
+262144) or for one allocation (default 16777216).
 
 =back
 
