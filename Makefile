@@ -394,7 +394,7 @@ $(MINGW_O): lib/rcc_mingw.c
 	$(CC) $(filter-out -flto=auto -flto=thin,$(CFLAGS)) -c lib/rcc_mingw.c -o $@
 src/codegen$(OBJ_EXT): src/codegen.c src/bitint_rt.h $(HDRS)
 	$(CC) $(CFLAGS) -c src/codegen.c -o $@
-src/main$(OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS)
+src/main$(OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS) src/version.stamp
 	$(CC) $(CFLAGS) -c src/main.c -o $@ -DGCC=\"$(RCC_GCC)\" $(DEF_INCDIR) $(DEF_LIBDIR) -DVERSION=\"$(VERSION)\" -DMACHINE=\"$(MACHINE)\"
 src/preprocess$(OBJ_EXT): src/preprocess.c src/sysinc_paths.h src/gcc_predefined.h $(HDRS)
 	$(CC) $(CFLAGS) -c src/preprocess.c -o $@ $(DEF_INCDIR) $(DEF_LIBDIR)
@@ -404,11 +404,11 @@ src/lib$(OBJ_EXT): src/lib.c src/rcc_lib.h $(HDRS)
 	$(CC) $(CFLAGS) -c src/lib.c -o $@
 src/preprocess$(INST_OBJ_EXT): src/preprocess.c src/sysinc_paths.h src/gcc_predefined.h $(HDRS)
 	$(CC) $(CFLAGS) -c src/preprocess.c -o $@ -DRCC_INCDIR='"$(INCDIR)"' -DRCC_LIBDIR='"$(LIBDIR)"'
-src/main$(INST_OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS)
+src/main$(INST_OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS) src/version.stamp
 	$(CC) $(CFLAGS) -c src/main.c -o $@ -DGCC=\"$(RCC_GCC)\" -DRCC_INCDIR='"$(INCDIR)"' -DRCC_LIBDIR='"$(LIBDIR)"' -DVERSION=\"$(VERSION)\" -DMACHINE=\"$(MACHINE)\"
 # main.c without main(), for the static rcc_lib archive; the helpers only
 # main() uses are unused there
-src/main-lib$(INST_OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS)
+src/main-lib$(INST_OBJ_EXT): src/main.c src/sysinc_paths.h src/bitint_rt.h $(HDRS) src/version.stamp
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-variable -c src/main.c -o $@ -DRCC_NO_MAIN -DGCC=\"$(RCC_GCC)\" -DRCC_INCDIR='"$(INCDIR)"' -DRCC_LIBDIR='"$(LIBDIR)"' -DVERSION=\"$(VERSION)\" -DMACHINE=\"$(MACHINE)\"
 
 run_tests: run_tests.c
@@ -529,11 +529,16 @@ bench: $(TARGET)
 bench-my: $(TARGET)
 	./bench/bench_my.sh ./$(TARGET)
 
+# The VERSION of the last build. It is written only when it changes, and then
+# what has the version in it is built again: main.c (rcc --version) and rcc.1.
+src/version.stamp: FORCE
+	@echo '$(VERSION)' | cmp -s - $@ || echo '$(VERSION)' > $@
+
 # rcc.1 man page, generated from docs/rcc.pod (see docs/rcc.md for the
 # prose reference both are kept in sync with).
 man: docs/rcc.1
 
-docs/rcc.1: docs/rcc.pod
+docs/rcc.1: docs/rcc.pod src/version.stamp
 	if command -v $(POD2MAN); then $(POD2MAN) --section=1 --center="RCC C Compiler" --release="rcc $(VERSION)" --name=RCC docs/rcc.pod $@; else touch $@; fi
 
 
@@ -609,11 +614,12 @@ else
 endif
 	rm -rf rcc-$(DISTVER)-src
 
-# Check a release can be cut, without tagging or pushing: clean signed
-# main, NEWS dated today, free tag, dist archives that build, GPG key
-# and gh login. See tools/release-check.sh. Usage:
-# make release-check VERSION=v1.2.5
-release-check: dist
+# Check a release can be cut, without tagging or pushing: the plugins
+# and their tests, clean signed main, NEWS dated today, free tag, dist
+# archives that build, GPG key and gh login, and on Fedora a dry run of
+# the packages (pkg/releaser.sh --local). See tools/release-check.sh.
+# Usage: make release-check VERSION=v1.2.5
+release-check: dist check-plugins
 	tools/release-check.sh $(VERSION)
 
 # Cut and publish a signed release. Builds the dist archives (VERSION
@@ -623,17 +629,22 @@ release-check: dist
 # correct branch, GPG-signed HEAD commit -- (see
 # ~/Perl/Cpanel-JSON-XS/Makefile.PL's `release` target) plus
 # test/news-check.sh (all in release-check), then hands off to
-# tools/mk-release.sh for tag/push/CI-wait/sign/GH-release.
+# tools/mk-release.sh for tag/push/CI-wait/sign/GH-release. Then the
+# Fedora and Debian packages of it are built and published by
+# pkg/releaser.sh $(RELEASER_FLAGS), on Fedora only, where it runs.
 # Usage: make release VERSION=v1.2.1
+RELEASER_FLAGS ?= --koji --mentors
 release: release-check
 	tools/mk-release.sh $(VERSION)
+	@grep -qs '^ID=fedora$$' /etc/os-release || echo "packages not built, on Fedora only: pkg/releaser.sh $(RELEASER_FLAGS) $(DISTVER)"
+	@! grep -qs '^ID=fedora$$' /etc/os-release || pkg/releaser.sh $(RELEASER_FLAGS) $(DISTVER)
 
 leanclean:
 	rm -f src/sysinc_paths.h src/gcc_predefined.h fred.txt qemu*.core test/torture/core.*
 	if command -v git > /dev/null 2>&1 && test -e tinycc/.git; then (cd tinycc && git reset --hard && git clean -dxf tests/tests2); fi
 	if command -v git > /dev/null 2>&1 && test -e c-testsuite/.git; then (cd c-testsuite && git clean -dxf .); fi
 clean:
-	rm -f $(OBJS) $(TARGET) $(PLUGIN_LIBS) $(RUN_TESTS) $(RCC_LIB) rcc_prof src/sysinc_paths.h src/gcc_predefined.h src/keywords.h.tmp fred.txt *.s qemu*.core test/torture/core.* docs/rcc.1 src/*.obj src/*.darwin.o src/*.arm64.o src/*.musl.o lib/rcc_mingw$(OBJ_EXT) lib/rcc_darwin$(OBJ_EXT) test-tcc-*.summary test-ctest-*.summary test-compliance-*.summary $(INST_TARGET) $(INST_OBJS) $(INST_RCC_LIB) $(INST_RCC_LIB_A) src/main-lib$(INST_OBJ_EXT)
+	rm -f src/version.stamp $(OBJS) $(TARGET) $(PLUGIN_LIBS) $(RUN_TESTS) $(RCC_LIB) rcc_prof src/sysinc_paths.h src/gcc_predefined.h src/keywords.h.tmp fred.txt *.s qemu*.core test/torture/core.* docs/rcc.1 src/*.obj src/*.darwin.o src/*.arm64.o src/*.musl.o lib/rcc_mingw$(OBJ_EXT) lib/rcc_darwin$(OBJ_EXT) test-tcc-*.summary test-ctest-*.summary test-compliance-*.summary $(INST_TARGET) $(INST_OBJS) $(INST_RCC_LIB) $(INST_RCC_LIB_A) src/main-lib$(INST_OBJ_EXT)
 	if command -v git > /dev/null 2>&1 && test -e tinycc/.git; then (cd tinycc && git reset --hard && git clean -dxf tests/tests2); fi
 	if command -v git > /dev/null 2>&1 && test -e c-testsuite/.git; then (cd c-testsuite && git clean -dxf .); fi
 

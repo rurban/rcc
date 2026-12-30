@@ -11,10 +11,14 @@
 #   1. On a clean main branch, HEAD commit GPG-signed.
 #   2. NEWS documents VERSION with today's date (test/news-check.sh).
 #   3. The tag vVERSION does not exist yet, or points at HEAD.
-#   4. The dist archives exist; the source tarball unpacks, builds rcc,
-#      and the built rcc compiles and runs a test program.
+#   4. The dist archives exist; rcc and its man page in the binary one
+#      have VERSION; the source tarball unpacks, builds rcc, and the
+#      built rcc compiles and runs a test program.
 #   5. The release tools are usable: a GPG secret key to sign with,
 #      gh installed and logged in.
+#   6. The Fedora and Debian packages build from the source archive and
+#      pass their checks: pkg/releaser.sh --local, which publishes
+#      nothing. On Fedora only, where that script runs: skipped elsewhere.
 set -eu
 
 version="${1:?usage: $0 VERSION}"
@@ -60,11 +64,32 @@ for f in rcc-"$version".tar.gz rcc-"$version".tar.xz \
     if [ -s "$f" ]; then ok "$f"; else bad "missing $f (make dist VERSION=$tag)"; fi
 done
 
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+bin="rcc-$version.tar.gz"
+if [ -s "$bin" ]; then
+    echo "==> Version in $bin"
+    mkdir "$tmp/bin"
+    tar xzf "$bin" -C "$tmp/bin"
+    exe="$(find "$tmp/bin" -type f -path '*/bin/rcc' | head -1)"
+    if [ -n "$exe" ] && "$exe" --version | grep -q "^rcc $tag "; then
+        ok "rcc --version is $tag"
+    else
+        bad "rcc --version in $bin is not $tag: $("$exe" --version 2>&1 | head -1)"
+    fi
+    man="$(find "$tmp/bin" -type f -name rcc.1 | head -1)"
+    if [ -z "$man" ]; then
+        echo "  skipped: no rcc.1 in $bin (pod2man missing)"
+    elif grep -q "\"rcc $tag\"" "$man"; then
+        ok "rcc.1 is of $tag"
+    else
+        bad "rcc.1 in $bin is not of $tag: $(grep -m1 '^\.TH' "$man")"
+    fi
+fi
+
 src="rcc-$version-src.tar.gz"
 if [ -s "$src" ]; then
     echo "==> Building from $src"
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
     tar xzf "$src" -C "$tmp"
     dir="$tmp/rcc-$version-src"
     if (cd "$dir" && make -s rcc >build.log 2>&1); then
@@ -91,6 +116,17 @@ if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
     ok "gh logged in"
 else
     bad "gh missing or not logged in (gh auth login)"
+fi
+
+echo "==> Packages"
+if grep -qs '^ID=fedora$' /etc/os-release; then
+    if pkg/releaser.sh --local "$version"; then
+        ok "Fedora and Debian packages build"
+    else
+        bad "pkg/releaser.sh --local $version"
+    fi
+else
+    echo "  skipped: pkg/releaser.sh runs on Fedora only"
 fi
 
 if [ "$fail" -ne 0 ]; then

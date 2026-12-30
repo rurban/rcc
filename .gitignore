@@ -137,3 +137,4 @@ bench/awfy_*
 *.dSYM
 *.dSYM/
 build/
+src/version.stamp

@@ -15,6 +15,8 @@
 # OPTIONS
 #   -n, --no-publish  build and test only: no copr, koji, GitHub or mentors
 #                     uploads
+#   -l, --local       before the release: the sources are the archive of
+#                     `make dist` in the top directory, not a download. Implies -n
 #   --mock            also build the SRPM in mock, fedora-rawhide-x86_64
 #   --koji            also do koji scratch builds for rawhide and the newest fNN
 #   --mentors         sign the Debian source-only upload with debsign and
@@ -93,9 +95,15 @@ copr_chroots="fedora-45-x86_64 fedora-45-aarch64 fedora-rawhide-x86_64 fedora-ra
 fedora_prepare() { :; }
 # Debian: download the upstream sources into the work directory $1
 debian_fetch() {
+    if [ $local = 1 ]; then
+        cp "$(local_source)" "$1/${name}_$version.orig.tar.xz"
+        return
+    fi
     curl -sfL -o "$1/${name}_$version.orig.tar.xz" \
         "https://github.com/$repo/releases/download/$tag/$name-$version-src.tar.xz"
 }
+# --local: the source archive of `make dist`, which is Source0 of the spec
+local_source() { echo "$top/$name-$version-src.tar.xz"; }
 # Debian: shell code run in /work of the container, which unpacks the orig
 # tarball to /work/src
 debian_unpack() {
@@ -108,10 +116,11 @@ debian_unpack() {
 die() { echo "releaser: $*" >&2; exit 1; }
 log() { echo "==> $*"; }
 
-publish=1 mock=0 koji=0 mentors=0 do_fedora=1 do_debian=1 version=
+publish=1 local=0 mock=0 koji=0 mentors=0 do_fedora=1 do_debian=1 version=
 while [ $# -gt 0 ]; do
     case $1 in
         -n|--no-publish) publish=0 ;;
+        -l|--local) local=1 publish=0 ;;
         --mock) mock=1 ;;
         --koji) koji=1 ;;
         --mentors) mentors=1 ;;
@@ -137,6 +146,7 @@ need git curl rpmdev-vercmp
 [ -n "$version" ] || die "no version, and no git tag"
 tag=$tag_prefix$version
 packager="Reini Urban <reini.urban@gmail.com>"
+[ $local = 0 ] || [ -s "$(local_source)" ] || die "no $(local_source): make dist VERSION=$tag"
 if [ $publish = 1 ]; then
     need gh
     gh release view "$tag" --repo "$repo" >/dev/null 2>&1 || die "no GitHub release $tag"
@@ -156,6 +166,8 @@ fedora() {
         11) die "fedora: $spec is at $cur, newer than $version" ;;
     esac
     fedora_prepare "$spec"
+    # spectool keeps a source that is there
+    [ $local = 0 ] || cp "$(local_source)" "$d/$(spectool -l -s 0 "$spec" | sed 's/^[^:]*: *//;s/.*\///')"
     (cd "$d" && spectool -g -C . "$name.spec" >/dev/null)
     # spectool exits 0 when a download fails
     local s f

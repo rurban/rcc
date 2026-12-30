@@ -2,15 +2,15 @@
 
 **Platform**: Linux x86_64
 
-Generated: December 30 2026 15:26
+Generated: December 30 2026 15:45
 
 ## Overall Summary
 
-- **Total**: 4789
-- **Passed**: 4431
-- **Failed**: 0
-- **Skipped**: 354
-- **Overall Pass Rate**: 99%
+- **Total**: 5394
+- **Passed**: 4906
+- **Failed**: 79
+- **Skipped**: 405
+- **Overall Pass Rate**: 98%
 
 ## TCC Compatibility Tests
 
@@ -48,3 +48,14 @@ Generated: December 30 2026 15:26
 - **Skipped**: 354
 - **Dg-error Tests**: 37/37 passed, 0 failed
 - **Pass Rate (excl. skip)**: 99%
+
+## GCC Bugs
+
+- **Total**: 605
+- **Passed**: 475
+- **Failed**: 79
+- **Skipped**: 51
+- **Fail Compile**: 20
+- **Fail Runtime**: 1
+- **Dg-error Tests**: 28/86 passed, 58 failed
+- **Pass Rate (excl. skip)**: 85%
