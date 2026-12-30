@@ -2,7 +2,7 @@ This is the NEWS file for RCC, the Regoshi C Compiler. It summarizes
 user-visible changes for each release, most recent first. For the
 complete list of changes see the git log.
 
-* Changes in v1.2.6 (????-??-??) (Reini Urban)
+* Changes in v1.2.6 (2026-12-30) (Reini Urban)
 
   Plugins: shared objects rcc_plugin_NAME.so (.dylib on macOS, .dll on
   Windows) in rcc's library directory
