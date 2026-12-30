@@ -20,6 +20,9 @@ complete list of changes see the git log.
   --prove-heap=BYTES). --plugins lists the plugins, `make
   check-plugins` tests them.
 
+  Windows: -g no longer turns the optimizing backend off: -O2 -g is
+  optimized there as on x86-64 ELF.
+
   _Decimal32/64/128 fixes: multiplying, dividing or comparing a decimal
   with an integer (x * 2, x < 2) used the integer's bits as a decimal
   value; compound assignments (x *= 2), ?: with a decimal result,

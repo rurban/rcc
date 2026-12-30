@@ -2156,8 +2156,11 @@ static bool fn_eligible(B *b) {
         return false;
     }
     if (
-#ifndef RCC_CFI
-        opt_g || // -g needs line rows and CFI from the IR emitter (x86-64 ELF only)
+#if !defined(RCC_CFI) && !defined(_WIN32)
+        // -g needs line rows and the unwind rules from the IR emitter: the
+        // CFI of x86-64 ELF, and on Windows the SEH codes that it writes
+        // with and without -g.
+        opt_g ||
 #endif
         opt_ubsan || opt_asan || opt_float_cast_overflow || opt_sanitize_list || opt_stack_protector) {
         fail(b, "debug/sanitizer/stack-protector");
