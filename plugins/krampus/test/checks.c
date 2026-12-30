@@ -1,10 +1,15 @@
 // The checks of --krampus that the source shows: each WARN names the check
 // that is expected at that line, and no other line may have a warning.
-#include <alloca.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <io.h>
+#include <malloc.h>
+#else
+#include <alloca.h>
 #include <unistd.h>
+#endif
 
 struct Big {
     char bytes[20000];

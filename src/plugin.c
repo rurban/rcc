@@ -167,9 +167,16 @@ static bool load_file(const char *path) {
     return false;
 }
 
+// rcc's library directory; and lib/ if that is not there, as for the other
+// files of it (main.c): the rcc of a build tree that was moved, or built
+// with the paths of another shell (MSYS2).
+static const char *plugins_dir(void) {
+    return access(rcc_plugins_dir, R_OK) && !access("lib", R_OK) ? "lib" : rcc_plugins_dir;
+}
+
 // The file of the plugin `name` in rcc's library directory.
 static char *file_of(const char *name, size_t len) {
-    return format("%s/" PLUGIN_PREFIX "%.*s" PLUGIN_EXT, rcc_plugins_dir, (int)len, name);
+    return format("%s/" PLUGIN_PREFIX "%.*s" PLUGIN_EXT, plugins_dir(), (int)len, name);
 }
 
 // Loads all the plugins of rcc's library directory. One that cannot be
@@ -177,14 +184,15 @@ static char *file_of(const char *name, size_t len) {
 static bool load_all(void) {
     if (all_loaded) return true;
     all_loaded = true;
-    DIR *d = opendir(rcc_plugins_dir);
+    const char *dir = plugins_dir();
+    DIR *d = opendir(dir);
     if (!d) return true;
     bool ok = true;
     size_t pre = strlen(PLUGIN_PREFIX), ext = strlen(PLUGIN_EXT);
     for (struct dirent *e; (e = readdir(d));) {
         size_t len = strlen(e->d_name);
         if (len <= pre + ext || strncmp(e->d_name, PLUGIN_PREFIX, pre) || strcmp(e->d_name + len - ext, PLUGIN_EXT)) continue;
-        ok &= load_file(format("%s/%s", rcc_plugins_dir, e->d_name));
+        ok &= load_file(format("%s/%s", dir, e->d_name));
     }
     closedir(d);
     return ok;
@@ -240,7 +248,7 @@ bool rcc_plugins_option(const char *arg) {
 void rcc_plugins_list(void) {
     load_all();
     for (size_t k = 0; k < nplugins; k++) printf("%-8s %s\n", plugins[k].p->name, plugins[k].p->about ? plugins[k].p->about : "");
-    if (!nplugins) printf("no plugins in %s: `make plugins` builds those of plugins/\n", rcc_plugins_dir);
+    if (!nplugins) printf("no plugins in %s: `make plugins` builds those of plugins/\n", plugins_dir());
 }
 
 void rcc_plugins_help(void) {

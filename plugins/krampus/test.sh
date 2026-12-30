@@ -20,6 +20,8 @@ Darwin) ext=.dylib ;;
 MINGW* | MSYS* | CYGWIN*) ext=.dll ;;
 *) ext=.so ;;
 esac
+# rcc.exe elsewhere: by wine
+case $rcc in *.exe) ext=.dll ;; esac
 
 # marked FILE WORDS: "line check" of each mark in FILE that is one of WORDS
 marked() {
@@ -32,7 +34,7 @@ marked() {
 
 # warnings FILE: "line check" of each warning in the output FILE
 warnings() {
-    sed -n 's/^[^:]*:\([0-9]*\): .*warning: .*\[-Wkrampus-\([a-z]*\)\]$/\1 \2/p' "$1" | sort
+    tr -d '\r' < "$1" | sed -n 's/^[^:]*:\([0-9]*\): .*warning: .*\[-Wkrampus-\([a-z]*\)\]$/\1 \2/p' | sort
 }
 
 # lines NAME FILE WORDS OPTIONS..: the warnings of FILE are the marks of WORDS
@@ -103,8 +105,8 @@ if [ -s "$tmp/out" ]; then
 fi
 
 # Loading: by name, as a file, and what cannot be loaded.
-says "-fplugin=NAME" 0 "1 of 2 uses of memory proved bounded" -fplugin=krampus --prove -O2 -c $dir/prove.c
-says "-fplugin=FILE" 0 "1 of 2 uses of memory proved bounded" -fplugin=./lib/rcc_plugin_krampus$ext --prove -O2 -c $dir/prove.c
+says "-fplugin=NAME" 0 "\[-Wkrampus-copy\]" -fplugin=krampus --krampus -c $dir/checks.c
+says "-fplugin=FILE" 0 "\[-Wkrampus-copy\]" -fplugin=./lib/rcc_plugin_krampus$ext --krampus -c $dir/checks.c
 says "no such plugin" 1 "cannot load the plugin" -fplugin=nothing -c $dir/prove.c
 printf 'int rcc_plugin_abi = 0;\n' > "$tmp/not.c"
 if ${CC:-cc} -shared "$tmp/not.c" -o "$tmp/not$ext" 2> /dev/null; then
@@ -123,10 +125,12 @@ case "$(uname -s) $(uname -m)" in
 "Linux x86_64") says "assembly" 0 "lost.s:7: warning: result lost: fflush() in lost()" --krampus -c $dir/lost.s ;;
 esac
 
-# The prover.
+# The prover. abi.c is proved only with the calling convention of the target.
 for opt in -O2 "-O2 -g" -O3; do
     # shellcheck disable=SC2086
     lines "prove $opt" prove.c WARN --prove $opt
+    # shellcheck disable=SC2086
+    lines "abi $opt" abi.c WARN --prove $opt
 done
 says "proved" 0 "1 of 2 uses of memory proved bounded" --prove -O2 -c $dir/prove.c
 says "-Wkrampus-unproved" 0 "1 of 2 uses of memory proved bounded" -Wkrampus-unproved -O2 -c $dir/prove.c

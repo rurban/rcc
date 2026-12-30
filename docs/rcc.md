@@ -867,7 +867,10 @@ would only duplicate `.eh_frame`, which gdb and `readelf -wF` read directly.
 `-g` does not change the generated code: the SSA IR backend compiles eligible
 functions even under `-g2`/`-g3` (verified: `-O2 -g` output is byte-identical
 to `-O2`), and the IR emitter produces line rows, `.eh_frame` and location
-lists itself. Only without `-g` is there no CFI, as before.
+lists itself. Only without `-g` is there no CFI, as before. On Windows the
+IR backend compiles under `-g` too: its unwind rules are the SEH codes, which
+the IR emitter writes with and without `-g`. On AArch64 and Mach-O `-g` still
+selects the AST backend.
 
 ### Linking and sections
 
@@ -1269,15 +1272,19 @@ Each warning ends in the option of its check, as `[-Wkrampus-copy]`.
 - `-Werror` makes errors of the warnings. `-save-temps` keeps the code
   that the plugin got as `<name>.plugins.s`.
 - The code is read back from the object file with `objdump`, as for
-  `-S`. Tested on x86-64 and arm64 Linux.
+  `-S`. Tested on x86-64 and arm64 Linux, and on x86-64 Windows, with
+  its calling convention; `objdump.exe`, and for `--prove` `z3.exe`,
+  must be in the `PATH` there.
 - `KRAMPUS_SOLVER` names another solver command (default
   `z3 -t:3000 -smt2`).
 
 The plugin is C++20 (rcc is not, and does not link it). The files of
 KRAMPUS that it is built from are in `plugins/krampus/krampus/` (MIT),
-at the commit that `COMMIT` there names: `sh plugins/krampus/update.sh`
-takes them from a newer one, and `make plugins KRAMPUS=dir` builds with
-those of a checkout. The Fedora and Debian package is `rcc-krampus`.
+at the commit that `COMMIT` there names, with `plugins/krampus/win64.patch`
+(the calling convention of Windows, offered upstream) on top:
+`sh plugins/krampus/update.sh` takes them from a newer one, and
+`make plugins KRAMPUS=dir` builds with those of a checkout. The Fedora
+and Debian package is `rcc-krampus`.
 
 ### Writing a plugin
 

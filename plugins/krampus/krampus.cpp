@@ -218,6 +218,9 @@ void code(const RccPluginCode *c) try {
     const std::string_view text(c->text, c->len);
     santa::Reader r;
     r.read(text);
+#ifdef _WIN32
+    r.win = !r.arm; // rcc for Windows: its calling convention, which the listing does not say
+#endif
     for (const std::string &p : r.problems) rcc_plugin_note(c->source, 0, ("not followed: " + p).c_str());
     santa::Lint l(r);
     l.run();

@@ -133,6 +133,21 @@ jobs:
           printf '#include <stdlib.h>\nint main(){void *p=malloc(8);free(p);return p?0:1;}\n' > smoke2.c
           ./rcc.exe -o smoke2.exe smoke2.c
 
+      # The plugins with the toolchain of the Build step: g++, and objdump
+      # for the code of each file. z3 is for --prove.
+      - name: Plugins (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          z3=$(mktemp -d)
+          gh release download --repo Z3Prover/z3 --pattern 'z3-*-x64-win.zip' --dir "$z3"
+          unzip -q "$z3"/z3-*-x64-win.zip -d "$z3"
+          PATH="$(echo "$z3"/z3-*-x64-win/bin):$PATH"
+          z3 --version
+          make CC=${{ matrix.cc || 'gcc' }} plugins check-plugins
+
       - name: Smoke test (Windows) - run
         if: matrix.os == 'windows-latest'
         timeout-minutes: 2

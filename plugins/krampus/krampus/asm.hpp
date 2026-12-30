@@ -86,7 +86,7 @@ inline bool digits(string_view s) { return !s.empty() && s.find_first_not_of("01
 struct Line { string text; u32 at; };
 
 struct Reader {
-    bool arm = false, apple = false;
+    bool arm = false, apple = false, win = false;        // win: the calling convention of Windows on x86-64
     std::vector<Func> funcs;
     std::vector<string> problems;              // what is not followed
     std::map<u32, string> files;
@@ -341,6 +341,7 @@ struct Reader {
         }
         if (arm && !has(s, "x") && !has(s, "w")) arm = false;
         apple = has(s, "__TEXT,") || has(s, ".subsections_via_symbols") || has(s, ".build_version");
+        win = !arm && !apple && (has(s, ".seh_proc") || has(s, ".scl\t") || has(s, ".scl ") || has(s, "pe-x86-64") || has(s, "pei-x86-64"));
         // comments go, and each statement gets a line; a line of the preprocessor cannot be followed
         std::vector<Line> lines;
         string cur;
@@ -571,10 +572,10 @@ struct Reader {
 
 // ---------------------------------------------------------------- registers
 struct Machine {
-    bool arm, apple;
+    bool arm, apple, win = false;
     int sp() const { return arm ? 31 : 4; }
     int fp() const { return arm ? 29 : 5; }
-    int zone() const { return apple || !arm ? 128 : 0; }
+    int zone() const { return win ? 0 : apple || !arm ? 128 : 0; }      // Windows has no red zone
 
     // the number of a register, -1 if it is none (or one for vectors)
     int reg(string_view r) const {
@@ -612,7 +613,7 @@ struct Machine {
         }
         return m;
     }
-    u32 kept() const { return arm ? 0x9FF80000u | 1u << 29 : 1u << 3 | 1u << 5 | 1u << 4 | 0xF000u; }
+    u32 kept() const { return arm ? 0x9FF80000u | 1u << 29 : 1u << 3 | 1u << 5 | 1u << 4 | 0xF000u | (win ? 1u << 6 | 1u << 7 : 0u); }      // Windows: rsi and rdi too
     static bool number(string_view s, i64& v) {
         s = trim(s);
         while (!s.empty() && (s[0] == '#' || s[0] == '$')) s.remove_prefix(1);
@@ -671,7 +672,7 @@ struct Lint {
     std::map<string, const Func*> by;
     std::map<string, int> ends_;                       // does a function never come back?
 
-    explicit Lint(const Reader& r) : R(r), M{r.arm, r.apple} {
+    explicit Lint(const Reader& r) : R(r), M{r.arm, r.apple, r.win} {
         for (auto& f : r.funcs) by.emplace(f.name, &f);
     }
     void add(const char* rule, Level l, const Func& f, int k, string text) {
@@ -1128,7 +1129,7 @@ struct Lint {
     }
     // a call straight into the kernel whose answer says if it worked: its name, else nothing
     string_view answers(i64 n, bool known) const {
-        if (!known) return {};
+        if (!known || R.win) return {};                  // the numbers of Windows change with each build of it
         const Call* t = R.apple ? xnu_calls : R.arm ? linux_arm_calls : linux_x86_calls;
         if (R.apple && !R.arm) { if (n >> 24 == 1) return {}; n &= 0xFFFFFF; }
         for (; t->name; ++t) if (t->number == n) return one_of(t->kind, {"asks", "clock", "threads"}) || one_of(t->name, {"exit", "exit_group", "rt_sigreturn", "sigreturn", "brk", "close", "close_nocancel", "munmap"}) ? string_view() : string_view(t->name);
@@ -1146,6 +1147,7 @@ struct Lint {
     }
     string named(i64 n, bool known) const {
         if (!known) return "system call with a computed number";
+        if (R.win) return "system call " + std::to_string(n);
         const Call* t = R.apple ? xnu_calls : R.arm ? linux_arm_calls : linux_x86_calls;
         if (R.apple && !R.arm) { if (n >> 24 == 1) return "Mach trap " + std::to_string(n & 0xFFFFFF); n &= 0xFFFFFF; }
         if (R.apple && n < 0) return "Mach trap " + std::to_string(-n);

@@ -328,9 +328,9 @@ struct Prove {
     // ------------------------------------------------------------ what is asked of the heap
     // the size that a call asks for, as (over the limit?, the size)
     bool wants(const string& n, const Regs& s, T& over, T& size) {
-        auto arg = [&](int k) { static const int x[] = {7, 6, 2, 1}; return s.r[L.R.arm ? k : x[k]]; };
+        auto arg = [&](int k) { static const int x[] = {7, 6, 2, 1}, ms[] = {1, 2, 8, 9}; return s.r[L.R.arm ? k : L.R.win ? ms[k] : x[k]]; };
         const T most = num(heap);
-        if (one_of(n, {"malloc", "valloc", "mi_malloc", "malloc_usable", "g_malloc", "xmalloc"}) || starts(n, "_Znwm") || starts(n, "_Znam")) size = arg(0);
+        if (one_of(n, {"malloc", "valloc", "mi_malloc", "malloc_usable", "g_malloc", "xmalloc"}) || starts(n, "_Znwm") || starts(n, "_Znam") || starts(n, "_Znwy") || starts(n, "_Znay")) size = arg(0);
         else if (one_of(n, {"realloc", "reallocf", "aligned_alloc", "memalign", "strndup", "mi_realloc", "xrealloc", "g_realloc"})) size = arg(1);
         else if (n == "posix_memalign") size = arg(2);
         else if (one_of(n, {"calloc", "reallocarray", "mi_calloc", "xcalloc"})) {
@@ -344,6 +344,12 @@ struct Prove {
         return true;
     }
     static bool gives_back(const string& n) { return n == "free" || starts(n, "_Zd") || n == "mi_free" || n == "munmap" || n == "realloc" || n == "cfree"; }
+    // what a call may change. On Windows rsi and rdi are kept, and the probe of new stack pages keeps all but r10 and r11: the size in rax is taken after it
+    u32 lost(const Ins& i) const {
+        if (L.R.arm) return 0x7FFFFu | 1u << 30;
+        if (!L.R.win) return 0x7u | 0x3C0u | 0xC00u;
+        return one_of(i.symbol, {"__chkstk", "___chkstk_ms"}) ? 0xC00u : 0x7u | 0x300u | 0xC00u;
+    }
 
     // ------------------------------------------------------------ a function
     bool moves_sp(const Ins& i) const {
@@ -481,7 +487,7 @@ struct Prove {
                 if (computed && (call || tail) && !probe[size_t(k)]) goal(false, op("bvugt", op("bvsub", top, s.r[SP]), num(stack)), op("bvsub", top, s.r[SP]), "stack");
                 if (grabs[size_t(k)] && wants(i.symbol, s, bad, size)) goal(true, bad, size, i.symbol);
                 if (call && piece_names.count(i.symbol)) lose(s, ~0u), s.f = {};
-                else if (call) lose(s, L.R.arm ? 0x7FFFFu | 1u << 30 : 0x7u | 0x3C0u | 0xC00u), s.f = {};      // what a call may change
+                else if (call) lose(s, lost(i)), s.f = {};
                 else if (L.R.arm) a64(s, i);
                 else x86(s, i);
                 if (computed && moves_sp(i) && !probe[size_t(k)]) goal(false, op("bvugt", op("bvsub", top, s.r[SP]), num(stack)), op("bvsub", top, s.r[SP]), "stack");
@@ -515,7 +521,7 @@ struct Prove {
     std::set<int> again_;
 
     u32 writes(const Ins& i) {                           // the registers that an instruction may change
-        if (Reader::call(i, L.R.arm)) return piece_names.count(i.symbol) ? ~0u : L.R.arm ? 0x7FFFFu | 1u << 30 : 0x7u | 0x3C0u | 0xC00u | (one_of(i.symbol, {"__chkstk", "___chkstk_ms"}) ? 1u << 4 : 0);
+        if (Reader::call(i, L.R.arm)) return piece_names.count(i.symbol) ? ~0u : lost(i) | (!L.R.win && one_of(i.symbol, {"__chkstk", "___chkstk_ms"}) ? 1u << 4 : 0);
         Regs a;
         for (int r = 0; r < 32; ++r) a.r[r] = "r" + std::to_string(r);
         Regs b = a;
@@ -584,14 +590,21 @@ struct Prove {
         for (auto& x : L.found) if (x.rule == "self") if (auto it = L.by.find(x.function); it != L.by.end()) deep.insert(it->second);
         for (const Func* f : deep) ++asked, L.add("unproved", Level::Look, *f, 0, "cannot prove that its stack is bounded: it can reach itself, and how often depends on the data");
         if (goals.empty()) return;
+#ifdef _WIN32
+        const char* t = std::getenv("TEMP");             // and cmd.exe knows "..", not '..'
+        if (!t || !*t) t = std::getenv("TMP");
+        const char* const here = ".", * const mode = "wb", quote = '"';
+#else
         const char* t = std::getenv("TMPDIR");
-        string file = string(t && *t ? t : "/tmp") + "/krampus_" + std::to_string(reinterpret_cast<std::uintptr_t>(this) ^ std::uintptr_t(std::rand())) + "_" + std::to_string(text.size()) + ".smt2";
-        FILE* o = std::fopen(file.c_str(), "wbx");
+        const char* const here = "/tmp", * const mode = "wbx", quote = '\'';
+#endif
+        string file = string(t && *t ? t : here) + "/krampus_" + std::to_string(reinterpret_cast<std::uintptr_t>(this) ^ std::uintptr_t(std::rand())) + "_" + std::to_string(text.size()) + ".smt2";
+        FILE* o = std::fopen(file.c_str(), mode);
         if (!o) { trouble = "cannot write " + file; return; }
         std::fwrite(text.data(), 1, text.size(), o);
         std::fclose(o);
         string out;
-        if (FILE* q = popen((solver + " '" + file + "' 2>&1").c_str(), "r")) {
+        if (FILE* q = popen((solver + " " + quote + file + quote + " 2>&1").c_str(), "r")) {
             char b[4096];
             for (size_t k; (k = std::fread(b, 1, sizeof b, q)) > 0;) out.append(b, k);
             pclose(q);
