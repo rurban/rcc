@@ -141,10 +141,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          z3=$(mktemp -d)
-          gh release download --repo Z3Prover/z3 --pattern 'z3-*-x64-win.zip' --dir "$z3"
-          unzip -q "$z3"/z3-*-x64-win.zip -d "$z3"
-          PATH="$(echo "$z3"/z3-*-x64-win/bin):$PATH"
+          here=$PWD
+          cd "$RUNNER_TEMP"
+          gh release download --repo Z3Prover/z3 --pattern 'z3-*-x64-win.zip'
+          7z x -y z3-*-x64-win.zip > /dev/null || /c/Windows/System32/tar.exe -xf z3-*-x64-win.zip
+          PATH="$(cd z3-*-x64-win/bin && pwd):$PATH"
+          cd "$here"
           z3 --version
           make CC=${{ matrix.cc || 'gcc' }} plugins check-plugins
 
