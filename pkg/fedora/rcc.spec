@@ -1,8 +1,8 @@
 %global srcver %{version}-src
 
 Name:           rcc
-Version:        1.2.5
-Release:        6%{?dist}
+Version:        1.2.6
+Release:        1%{?dist}
 Summary:        Small, fast C23 compiler with its own assembler and linker
 
 # LGPL-2.1-or-later: rcc, lib/libdfp/rcc_dec_rt.c
@@ -13,27 +13,14 @@ Summary:        Small, fast C23 compiler with its own assembler and linker
 License:        LGPL-2.1-or-later AND MIT AND GPL-3.0-or-later WITH GCC-exception-3.1 AND (Apache-2.0 OR GPL-2.0-or-later) AND Unicode-3.0
 URL:            https://github.com/rurban/rcc
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{srcver}.tar.xz
-# upstream 0fe23fb0: use the Mach-O section names for the -S objdump on darwin
-Patch0:         rcc-1.2.5-darwin-objdump-sections.patch
-# native aarch64: build rcc and run_tests, not the cross rcc-arm64 names
-Patch1:         rcc-1.2.5-aarch64-native-names.patch
-# test_ir_arith_abi, test_ir_lowering: expect unsigned plain char on aarch64
-Patch2:         rcc-1.2.5-unsigned-char-tests.patch
-# upstream f47ecd52: the 120s compile timeout of test_long_cond_branch also
-# for unit tests (30s were too short on the koji aarch64 builders)
-Patch3:         rcc-1.2.5-unit-compile-timeout.patch
-# upstream 204247da: _Decimal with integer operands, compound assignment,
-# ?:, ++/-- and constant static initializers
-Patch4:         rcc-1.2.5-decimal-int-operands.patch
-# upstream 07130a9c: rcc_lib produced empty shared objects; SONAME
-# rcc_lib.so.1 and the static rcc_lib-inst.a
-Patch5:         rcc-1.2.5-rcc-lib.patch
 Source1:        %{name}.rpmlintrc
 
 # x86_64 and arm64 code generators only
 ExclusiveArch:  x86_64 aarch64
 
 BuildRequires:  gcc
+# the krampus plugin
+BuildRequires:  gcc-c++
 BuildRequires:  make
 BuildRequires:  binutils
 BuildRequires:  libdwarf-devel
@@ -41,6 +28,8 @@ BuildRequires:  perl-podlators
 # the -fsanitize tests
 BuildRequires:  libubsan
 BuildRequires:  libasan
+# the --prove tests of the krampus plugin
+BuildRequires:  z3
 
 # rcc links with the system crt files, libc and libgcc
 Requires:       gcc
@@ -79,6 +68,24 @@ rcc_lib.h, and rcc_lib.so and the static rcc_lib.a to link programs
 which embed rcc. Static linking also needs libdfp.a from rcc and the
 libdwarf libraries.
 
+%package krampus
+Summary:        KRAMPUS memory checks for rcc: the --krampus and --prove plugin
+# MIT: plugins/krampus/krampus (KRAMPUS)
+License:        LGPL-2.1-or-later AND MIT
+# rcc loads the plugin, and runs objdump (binutils) for it
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+# --prove asks z3; the other checks work without it
+Recommends:     z3
+Provides:       bundled(krampus)
+
+%description krampus
+A plugin that rcc loads for --krampus, --prove and -Wkrampus-...: the
+checks of KRAMPUS on the source and on the machine code of each file.
+It warns of copies without a limit, stack of a computed size, results
+of fclose or write that nobody looks at, recursion and more, at the
+line of the source. With --prove the z3 solver is asked whether the
+stack and the allocations of each function are bounded.
+
 %prep
 %autosetup -p1 -n %{name}-%{srcver}
 # use the Fedora build flags, never -march=native
@@ -89,10 +96,11 @@ sed -i -e 's/^CFLAGS = -std=c11 -Wall -Wextra -O3 -g -Isrc$/CFLAGS = -std=c11 -W
   CC=gcc RPM_CFLAGS="%{build_cflags}" LDFLAGS="%{build_ldflags}" \\\
   VERSION=v%{version} HAVE_LIBDWARF=1 \\\
   PREFIX=%{_prefix} LIBDIR=%{_libdir}/rcc INCDIR=%{_libdir}/rcc/include \\\
-  DOCDIR=%{_pkgdocdir}
+  DOCDIR=%{_pkgdocdir} \\\
+  PLUGIN_CXXFLAGS="-std=c++20 -Isrc %{build_cxxflags}"
 
 %build
-%make_build %{rcc_make} all rcc-inst rcc_lib-inst.so rcc_lib-inst.a
+%make_build %{rcc_make} all plugins rcc-inst rcc_lib-inst.so rcc_lib-inst.a
 
 %install
 %make_install %{rcc_make}
@@ -113,6 +121,10 @@ rm %{buildroot}%{_pkgdocdir}/LICENSE
 ./test/test-link.sh ./rcc
 # skips itself on aarch64
 ./test/test-g3.sh ./rcc
+%ifarch x86_64
+# the expected lines and proofs are those of the x86_64 code
+make %{rcc_make} check-plugins
+%endif
 
 %files
 %license LICENSE lib/libdfp/COPYING3 lib/libdfp/COPYING.RUNTIME
@@ -124,6 +136,10 @@ rm %{buildroot}%{_pkgdocdir}/LICENSE
 %{_libdir}/rcc/libdfp.a
 %{_mandir}/man1/rcc.1*
 
+%files krampus
+%license LICENSE plugins/krampus/krampus/LICENSE
+%{_libdir}/rcc/rcc_plugin_krampus.so
+
 %files -n rcc-lib
 %license LICENSE
 %{_libdir}/rcc_lib.so.1
@@ -134,6 +150,10 @@ rm %{buildroot}%{_pkgdocdir}/LICENSE
 %{_libdir}/rcc_lib.a
 
 %changelog
+* Wed Dec 30 2026 Reini Urban <reini.urban@gmail.com> - 1.2.6-1
+- Update to 1.2.6, which has all the patches
+- New rcc-krampus package: the plugin for --krampus and --prove, with the
+  bundled KRAMPUS sources
 * Sun Dec 27 2026 Reini Urban <reini.urban@gmail.com> - 1.2.5-6
 - Rename the librcc and librcc-devel subpackages to rcc-lib and
   rcc-lib-devel: librcc is a retired, unrelated Fedora package

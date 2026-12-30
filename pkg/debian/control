@@ -4,6 +4,7 @@ Maintainer: Reini Urban <reini.urban@gmail.com>
 Build-Depends: debhelper-compat (= 13),
                perl,
                pkgconf,
+               z3 <!nocheck>,
 Standards-Version: 4.7.4
 Homepage: https://github.com/rurban/rcc
 Vcs-Browser: https://github.com/rurban/rcc
@@ -21,6 +22,24 @@ Description: small, fast C23 compiler with its own assembler and linker
  extensions, for x86_64 and arm64. It has its own optimizer, assembler,
  object writer, DWARF generator and linker, and implements Unicode
  identifier security (TR31/TR39 via libu8ident) and _Decimal types.
+
+Package: rcc-krampus
+Architecture: amd64 arm64
+Depends: rcc (= ${binary:Version}),
+         ${misc:Depends},
+         ${shlibs:Depends},
+Recommends: z3,
+Description: small, fast C23 compiler - KRAMPUS memory checks plugin
+ rcc is a small and fast C compiler for C89 up to C23, with most GNU
+ extensions, for x86_64 and arm64.
+ .
+ This package contains the plugin that rcc loads for --krampus, --prove
+ and -Wkrampus-...: the checks of KRAMPUS on the source and on the
+ machine code of each file. It warns of copies without a limit, stack
+ of a computed size, results of fclose or write that nobody looks at,
+ recursion and more, at the line of the source. With --prove the z3
+ solver is asked whether the stack and the allocations of each function
+ are bounded.
 
 Package: rcc-lib1
 Section: libs

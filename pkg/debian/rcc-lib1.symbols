@@ -1,0 +1,13 @@
+rcc_lib.so.1 rcc-lib1 #MINVER#
+* Build-Depends-Package: rcc-lib-dev
+ rcc_lib_compile_file@Base 1.2.5
+ rcc_lib_compile_file_ex2@Base 1.2.5
+ rcc_lib_compile_file_ex@Base 1.2.5
+ rcc_lib_compile_string@Base 1.2.5
+ rcc_lib_delete@Base 1.2.5
+ rcc_lib_get_symbol@Base 1.2.5
+ rcc_lib_new@Base 1.2.5
+ rcc_lib_output_path@Base 1.2.5
+ rcc_lib_reset@Base 1.2.5
+# the compiler itself, which rcc_lib.h does not declare
+ (regex|optional)"^.*@Base$" 1.2.5

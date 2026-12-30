@@ -20,6 +20,13 @@ License: Apache-2.0 or GPL-2+, and Unicode-3.0
 Comment: libu8ident 0.7. The tables are generated from the Unicode
  Character Database, under the Unicode License v3.
 
+Files: plugins/krampus/krampus/*
+Copyright: 2026 Chad Brewbaker
+License: Expat
+Comment: KRAMPUS, https://github.com/chadbrewbaker/krampus, at the commit
+ in plugins/krampus/krampus/COMMIT: built into the rcc_plugin_krampus.so
+ plugin.
+
 Files: lib/libdfp/*
 Copyright: 2007-2022 Free Software Foundation, Inc.
 License: GPL-3+ with GCC-Runtime-3.1 exception

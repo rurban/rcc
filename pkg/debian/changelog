@@ -1,3 +1,11 @@
+rcc (1.2.6-1) unstable; urgency=medium
+
+  * New upstream release, with all the patches but buildflags.patch.
+  * New rcc-krampus package: the plugin for --krampus and --prove, with
+    the KRAMPUS sources of plugins/krampus/krampus.
+
+ -- Reini Urban <reini.urban@gmail.com>  Wed, 30 Dec 2026 12:51:11 +0100
+
 rcc (1.2.5-1) unstable; urgency=medium
 
   * Initial release. (Closes: #1159369)
