@@ -2852,11 +2852,11 @@ int link_elf(LinkState *s) {
                             found = true;
                         } else {
                             char versioned[600];
-                            snprintf(versioned, sizeof(versioned), "%s.6", found_path);
-                            if (is_real_elf_so(versioned)) {
-                                snprintf(resolved_soname, sizeof(resolved_soname), "%s.6", soname);
+                            // A name that does not fit is not found here.
+                            if ((size_t)snprintf(versioned, sizeof(versioned), "%s.6", found_path) < sizeof(versioned) &&
+                                is_real_elf_so(versioned) &&
+                                (size_t)snprintf(resolved_soname, sizeof(resolved_soname), "%s.6", soname) < sizeof(resolved_soname))
                                 found = true;
-                            }
                         }
                     }
                     if (!found && find_shared_lib(soname, found_path, sizeof(found_path), resolved_soname, sizeof(resolved_soname)) == 0)
@@ -2999,7 +2999,11 @@ int link_elf(LinkState *s) {
                     if (!read_soname(spath, resolved_soname, sizeof(resolved_soname))) {
                         const char *base = strrchr(spath, '/');
                         base = base ? base + 1 : spath;
-                        snprintf(resolved_soname, sizeof(resolved_soname), "%s", base);
+                        // A cut name would be a DT_NEEDED of another library.
+                        if ((size_t)snprintf(resolved_soname, sizeof(resolved_soname), "%s", base) >= sizeof(resolved_soname)) {
+                            sp = send;
+                            continue;
+                        }
                     }
                     bool seen = false;
                     for (int k = 0; k < n_needed && !seen; k++)
@@ -3042,7 +3046,7 @@ int link_elf(LinkState *s) {
                     snprintf(lib_paths[n_lib_paths++], sizeof(lib_paths[0]), "%s", cpath);
             }
             for (int p = 0; p < n_scan && n_lib_paths < 64; p++)
-                snprintf(lib_paths[n_lib_paths++], sizeof(lib_paths[0]), "%s", scan_paths[p]);
+                memcpy(lib_paths[n_lib_paths++], scan_paths[p], sizeof(lib_paths[0])); // both char[600]
             // Build each library's exported-symbol index once (was:
             // so_has_symbol() re-parsed + re-scanned the whole .dynsym
             // per (candidate symbol, library) pair below).

@@ -962,8 +962,8 @@ static void detect_platform(const char *rcc_path) {
                 /* Check if rcc binary itself was built with musl by
                  * looking for ld-musl in its ELF interpreter */
                 char cmd[512];
-                snprintf(cmd, sizeof(cmd), "file %s 2>/dev/null | grep -q 'ld-musl'", rcc_path);
-                if (system(cmd) == 0)
+                if ((size_t)snprintf(cmd, sizeof(cmd), "file %s 2>/dev/null | grep -q 'ld-musl'", rcc_path) < sizeof(cmd) &&
+                    system(cmd) == 0)
                     platform = "musl";
                 else
                     platform = "linux";
