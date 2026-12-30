@@ -358,7 +358,7 @@ PLUGIN_INSTDIR = $(if $(DESTDIR),$(DESTDIR)$(subst C:,,$(LIBDIR)),$(LIBDIR))
 
 define PLUGIN_RULE
 lib/rcc_plugin_$(1)$$(PLUGIN_EXT): $$(wildcard plugins/$(1)/*.c plugins/$(1)/*.cpp) src/plugin.h $$(PLUGIN_DEPS_$(1))
-	$$(if $$(filter %.cpp,$$^),$$(CXX) $$(PLUGIN_CXXFLAGS),$$(CC) $$(PLUGIN_CFLAGS)) $$(PLUGIN_FLAGS_$(1)) $$(PLUGIN_SHARED) -o $$@ $$(filter %.c %.cpp,$$^)
+	$$(if $$(filter %.cpp,$$^),$$(CXX) $$(PLUGIN_CXXFLAGS),$$(CC) $$(PLUGIN_CFLAGS)) $$(PLUGIN_FLAGS_$(1)) $$(PLUGIN_SHARED) $$(LDFLAGS) -o $$@ $$(filter %.c %.cpp,$$^)
 endef
 $(foreach p,$(PLUGIN_NAMES),$(eval $(call PLUGIN_RULE,$(p))))
 

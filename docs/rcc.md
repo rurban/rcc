@@ -1273,9 +1273,11 @@ Each warning ends in the option of its check, as `[-Wkrampus-copy]`.
 - `KRAMPUS_SOLVER` names another solver command (default
   `z3 -t:3000 -smt2`).
 
-The plugin is C++20 (rcc is not, and does not link it). `make plugins`
-takes KRAMPUS from `../krampus` if that is a checkout, else it clones
-it into `build/krampus`; `make plugins KRAMPUS=dir` names another one.
+The plugin is C++20 (rcc is not, and does not link it). The files of
+KRAMPUS that it is built from are in `plugins/krampus/krampus/` (MIT),
+at the commit that `COMMIT` there names: `sh plugins/krampus/update.sh`
+takes them from a newer one, and `make plugins KRAMPUS=dir` builds with
+those of a checkout. The Fedora and Debian package is `rcc-krampus`.
 
 ### Writing a plugin
 

@@ -305,9 +305,7 @@ jobs:
 
   # The plugins of plugins/, as shared objects that rcc loads (Linux only).
   # KRAMPUS needs a C++20 compiler to build (g++, with build-essential),
-  # git to fetch its source into build/krampus at the commit that
-  # plugins/krampus/plugin.mk names, objdump (binutils) for the code of
-  # each file, and z3 for --prove.
+  # objdump (binutils) for the code of each file, and z3 for --prove.
   plugins:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -320,7 +318,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc g++ build-essential binutils git libc6-dev libdwarf-dev z3
+          sudo apt-get install -y gcc g++ build-essential binutils libc6-dev libdwarf-dev z3
 
       - name: Build rcc and the plugins
         run: make rcc plugins
