@@ -35,28 +35,30 @@ Windows:
 
 Linux:
 
-| Compiler  | Compile (ms) | Execute (ms) | Total (ms) | Spread |
-| :-------- | -----------: | -----------: | ---------: | -----: |
-| RCC       |           17 |          780 |        797 |     4% |
-| RCC -O1   |           17 |          768 |        785 |     6% |
-| RCC -O2   |           19 |          388 |        407 |     1% |
-| RCC -O3   |           19 |          384 |        403 |     1% |
-| TCC       |            5 |          548 |        553 |    20% |
-| SLIMCC    |           34 |          557 |        591 |     2% |
-| XCC       |            8 |          398 |        406 |    12% |
-| KEFIR     |          190 |          640 |        830 |     1% |
-| KEFIR -O1 |          198 |          343 |        541 |     1% |
-| SCC       |           36 |          609 |        645 |    10% |
-| LACC      |           23 |          831 |        854 |     4% |
-| ANTCC     |           24 |          460 |        484 |     4% |
-| FTLC¹     |           20 |          142 |        162 |     5% |
-| CAKE      |           92 |          533 |        625 |     2% |
-| BCC       |           29 |          621 |        650 |     0% |
-| CCC       |           34 |          598 |        632 |     0% |
-| GCC -O0   |           57 |          535 |        592 |     1% |
-| GCC -O2   |          160 |          196 |        356 |     0% |
-| Clang -O0 |           83 |          516 |        599 |     1% |
-| Clang -O2 |          138 |          199 |        337 |     0% |
+| Compiler      | Compile (ms) | Execute (ms) | Total (ms) | Spread |
+| :------------ | -----------: | -----------: | ---------: | -----: |
+| RCC           |           17 |          780 |        797 |     4% |
+| RCC -O1       |           17 |          768 |        785 |     6% |
+| RCC -O2       |           19 |          388 |        407 |     1% |
+| RCC -O3       |           19 |          384 |        403 |     1% |
+| TCC           |            5 |          548 |        553 |    20% |
+| SLIMCC        |           34 |          557 |        591 |     2% |
+| XCC           |            8 |          398 |        406 |    12% |
+| KEFIR         |          190 |          640 |        830 |     1% |
+| KEFIR -O1     |          198 |          343 |        541 |     1% |
+| SCC           |           36 |          609 |        645 |    10% |
+| LACC          |           23 |          831 |        854 |     4% |
+| ANTCC         |           24 |          460 |        484 |     4% |
+| FTLC¹         |           20 |          142 |        162 |     5% |
+| GPUCC³        |          306 |          924 |       1230 |     2% |
+| GPUCC-CLIENT³ |           82 |          917 |        999 |     6% |
+| CAKE          |           92 |          533 |        625 |     2% |
+| BCC           |           29 |          621 |        650 |     0% |
+| CCC           |           34 |          598 |        632 |     0% |
+| GCC -O0       |           57 |          535 |        592 |     1% |
+| GCC -O2       |          160 |          196 |        356 |     0% |
+| Clang -O0     |           83 |          516 |        599 |     1% |
+| Clang -O2     |          138 |          199 |        337 |     0% |
 
 - RCC -O2/-O3 now beats TCC and every other fast compiler except FTLC on
   execution speed on Linux (454 ms vs TCC's 548 and ANTCC's 460),
@@ -71,6 +73,11 @@ Linux:
   the execution speedup. CCC is claudes-c-compiler vibe-coded in
   rust, which can compile the kernel.
   XCC and ANTCC are very fast, but cannot compile much.
+- ³ gpucc was measured in a separate run, not scaled. GPUCC-CLIENT
+  compiles via the resident daemon. The "Are We Fast Yet" binary of both
+  aborts in DeltaBlue, so no rows there. sqlite3.c: `gpucc-client -c` gives a
+  working object in 362 ms, `-shared` fails (the object is not PIC);
+  `gpucc` ran out of GPU memory with the daemon running.
 - ¹ FTLC 0.4.23 (rysana.com/ftlc) was measured in a separate run on a
   loaded box (raw: 19 ms compile, 180 ms execute) and scaled by the
   RCC -O2 control from that run (18/493 ms there vs. 19/388 ms here).

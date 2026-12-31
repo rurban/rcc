@@ -220,7 +220,7 @@ resume_gortex() {
 cleanup() {
 	rm -f "$RCC_EXE" "$RCC_O1_EXE" "$RCC_O2_EXE" "$RCC_O3_EXE" "$TCC_EXE" "$GCC_EXE" "$GCC_O2_EXE" "$CLANG_EXE" "$CLANG_O2_EXE" "$CPROC_EXE" "$SCC_EXE" "$LACC_EXE" "$ANTCC_EXE" "$CAKE_EXE" "$FCC_EXE"
 
-	rm -f "$KEFIR_EXE" "$SLIMCC_EXE" "$XCC_EXE" "$CCC_EXE" "$FCC_EXE" "$BCC_EXE" "$FTLC_EXE" "$GPUCC_EXE" "$GPUCC_CLIENT_EXE" "$LARGE_SO" bench/sqlite3_ftlc.o
+	rm -f "$KEFIR_EXE" "$SLIMCC_EXE" "$XCC_EXE" "$CCC_EXE" "$FCC_EXE" "$BCC_EXE" "$FTLC_EXE" "$GPUCC_EXE" "$GPUCC_CLIENT_EXE" "$LARGE_SO" bench/sqlite3_ftlc.o bench/sqlite3_gpucc.o
 	# Must run on every exit path: a paused daemon left behind is worse than a
 	# noisy benchmark.
 	resume_gortex
@@ -389,7 +389,11 @@ run_bench_awfy() {
 	_i=0
 	while [ "$_i" -lt "$AWFY_RUNS" ]; do
                 # shellcheck disable=SC2086
-		_output="$($PIN "$_exe" 2>&1)"
+		if ! _output="$($PIN "$_exe" 2>&1)"; then
+			printf "  RUN FAILED: %s\n" "$(printf '%s\n' "$_output" | tail -n 1)"
+			rm -f "$_exe"
+			return 1
+		fi
                 # shellcheck disable=SC2086
 		_exec_ms=$(time_ms $PIN "$_exe")
 		if [ -z "$_best" ] || [ "$_exec_ms" -lt "$_best" ]; then _best=$_exec_ms; fi
@@ -737,11 +741,12 @@ if [ -f "$LARGE_SRC" ]; then
     fi
     if [ -n "$GPUCC" ]; then
         # shellcheck disable=SC2086
-	_compile_large "GPUCC" "$GPUCC" $LARGE_CFLAGS
+	# gpucc ignores -fPIC, so -shared does not link: compile to an object
+	_compile_large "GPUCC (-c)" "$GPUCC" -c "$LARGE_SRC" -o bench/sqlite3_gpucc.o
     fi
     if [ -n "$GPUCC_CLIENT" ]; then
         # shellcheck disable=SC2086
-	_compile_large "GPUCC-CLIENT" "$GPUCC_CLIENT" $LARGE_CFLAGS
+	_compile_large "GPUCC-CLIENT (-c)" "$GPUCC_CLIENT" -c "$LARGE_SRC" -o bench/sqlite3_gpucc.o
     fi
     if [ -n "$CCC" ]; then
         # shellcheck disable=SC2086
