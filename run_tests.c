@@ -6930,7 +6930,7 @@ int main(int argc, char **argv) {
                   contains(a, "antcc") || contains(a, "cake") ||
                   contains(a, "ccomp") || contains(a, "kcc") ||
                   contains(a, "bcc") || contains(a, "fcc") ||
-                  contains(a, "ftlc")))
+                  contains(a, "ftlc") || contains(a, "gpucc")))
             rcc = a;
         else if (only_test_count < MAX_ONLY_TESTS)
             only_tests[only_test_count++] = a;
@@ -6997,6 +6997,13 @@ int main(int argc, char **argv) {
             else
                 snprintf(name_buf, sizeof(name_buf), "%s", rb);
             compiler_name = name_buf;
+        }
+        /* gpucc/gpucc-client allocate GPU memory per process; concurrent
+         * compiles exhaust VRAM ("CUDA ERROR: out of memory"), so ignore
+         * --parallel/--jobs and run sequentially. */
+        if (compiler_name && contains(compiler_name, "gpucc") && g_num_workers > 1) {
+            fprintf(stderr, "note: %s cannot run in parallel; ignoring --parallel/--jobs\n", compiler_name);
+            g_num_workers = 1;
         }
     }
 

@@ -7,7 +7,7 @@
 #
 # Usage: ./test-all-compilers.sh [--no-<compiler>...] [compiler...]
 #   With no args: rcc gcc ccc clang bcc tcc kefir antcc slimcc lacc scc xcc
-#                 cproc cake compcert ftlc (whichever are found).
+#                 cproc cake compcert ftlc gpucc (whichever are found).
 #   With compiler args: only run/report the named compilers, e.g.
 #     ./test-all-compilers.sh gcc clang
 #   --no-<compiler>: skip that compiler even if it would otherwise be
@@ -93,6 +93,8 @@ FTLC="$(resolve_bin ftlc)"
 if [ -z "$FTLC" ] && [ -x ../ftlc/bin/ftlc ]; then
 	FTLC="../ftlc/bin/ftlc"
 fi
+# GPU-accelerated C compiler
+GPUCC="$(resolve_bin gpucc)"
 
 echo "Building rcc + run_tests..."
 make -s rcc run_tests
@@ -100,7 +102,7 @@ make -s rcc run_tests
 # name:binary:suffix triples, in README row order. suffix is the
 # "_<compiler-basename>" run_tests appends to report filenames for
 # any binary whose basename doesn't contain "rcc" (see run_tests.c).
-ROW_NAMES="rcc gcc ccc clang bcc tcc kefir antcc slimcc cake lacc compcert scc xcc cproc ftlc"
+ROW_NAMES="rcc gcc ccc clang bcc tcc kefir antcc slimcc cake lacc compcert scc xcc cproc ftlc gpucc"
 bin_for() {
 	case "$1" in
 	rcc) echo "$RCC" ;;
@@ -119,6 +121,7 @@ bin_for() {
 	cake) echo "$CAKE_CC" ;;
 	compcert) echo "$CCOMP" ;;
 	ftlc) echo "$FTLC" ;;
+	gpucc) echo "$GPUCC" ;;
 	esac
 }
 suffix_for() {

@@ -88,6 +88,9 @@ FCC="$(which fcc 2>/dev/null || true)"
 if [ -z "$FCC" ] && [ -x ../flash-c/build/fcc ]; then
 	FCC="../flash-c/build/fcc"
 fi
+# gpucc: GPU-accelerated C compiler; gpucc-client compiles via its resident daemon
+GPUCC="$(which gpucc 2>/dev/null || true)"
+GPUCC_CLIENT="$(which gpucc-client 2>/dev/null || true)"
 
 LARGE_SRC="bench/sqlite3.c"
 LARGE_SRC_URL="https://sqlite.org/2026/sqlite-amalgamation-3530200.zip"
@@ -144,6 +147,8 @@ CCC_EXE="bench/bench_ccc"
 BCC_EXE="bench/bench_bcc"
 FCC_EXE="bench/bench_fcc"
 FTLC_EXE="bench/bench_ftlc"
+GPUCC_EXE="bench/bench_gpucc"
+GPUCC_CLIENT_EXE="bench/bench_gpucc_client"
 GCC_EXE="bench/bench_gcc"
 GCC_O2_EXE="bench/bench_gcc_o2"
 CLANG_EXE="bench/bench_clang"
@@ -215,7 +220,7 @@ resume_gortex() {
 cleanup() {
 	rm -f "$RCC_EXE" "$RCC_O1_EXE" "$RCC_O2_EXE" "$RCC_O3_EXE" "$TCC_EXE" "$GCC_EXE" "$GCC_O2_EXE" "$CLANG_EXE" "$CLANG_O2_EXE" "$CPROC_EXE" "$SCC_EXE" "$LACC_EXE" "$ANTCC_EXE" "$CAKE_EXE" "$FCC_EXE"
 
-	rm -f "$KEFIR_EXE" "$SLIMCC_EXE" "$XCC_EXE" "$CCC_EXE" "$FCC_EXE" "$BCC_EXE" "$FTLC_EXE" "$LARGE_SO" bench/sqlite3_ftlc.o
+	rm -f "$KEFIR_EXE" "$SLIMCC_EXE" "$XCC_EXE" "$CCC_EXE" "$FCC_EXE" "$BCC_EXE" "$FTLC_EXE" "$GPUCC_EXE" "$GPUCC_CLIENT_EXE" "$LARGE_SO" bench/sqlite3_ftlc.o
 	# Must run on every exit path: a paused daemon left behind is worse than a
 	# noisy benchmark.
 	resume_gortex
@@ -503,6 +508,12 @@ fi
 if [ -n "$FTLC" ]; then
    run_bench "FTLC" "$FTLC" "$SRC -o $FTLC_EXE" "$FTLC_EXE" || true
 fi
+if [ -n "$GPUCC" ]; then
+   run_bench "GPUCC" "$GPUCC" "$SRC -o $GPUCC_EXE" "$GPUCC_EXE" || true
+fi
+if [ -n "$GPUCC_CLIENT" ]; then
+   run_bench "GPUCC-CLIENT" "$GPUCC_CLIENT" "$SRC -o $GPUCC_CLIENT_EXE" "$GPUCC_CLIENT_EXE" || true
+fi
 if [ -n "$FCC" ]; then
    run_bench "FCC" "$FCC" "$SRC -o $FCC_EXE" "$FCC_EXE" || true
 fi
@@ -586,6 +597,12 @@ if [ -n "$CAKE_CC" ]; then
 fi
 if [ -n "$FTLC" ]; then
    run_bench_awfy "FTLC" "$FTLC" "-std=c99" "bench/awfy_ftlc" || true
+fi
+if [ -n "$GPUCC" ]; then
+   run_bench_awfy "GPUCC" "$GPUCC" "-std=c99" "bench/awfy_gpucc" || true
+fi
+if [ -n "$GPUCC_CLIENT" ]; then
+   run_bench_awfy "GPUCC-CLIENT" "$GPUCC_CLIENT" "-std=c99" "bench/awfy_gpucc_client" || true
 fi
 if [ -n "$CCC" ]; then
    run_bench_awfy "CCC" "$CCC" "-std=c99" "bench/awfy_ccc" || true
@@ -717,6 +734,14 @@ if [ -f "$LARGE_SRC" ]; then
         # shellcheck disable=SC2086
 	# FTLC writes only static executables (no -shared): compile to an object
 	_compile_large "FTLC" "$FTLC" -c "$LARGE_SRC" -o bench/sqlite3_ftlc.o
+    fi
+    if [ -n "$GPUCC" ]; then
+        # shellcheck disable=SC2086
+	_compile_large "GPUCC" "$GPUCC" $LARGE_CFLAGS
+    fi
+    if [ -n "$GPUCC_CLIENT" ]; then
+        # shellcheck disable=SC2086
+	_compile_large "GPUCC-CLIENT" "$GPUCC_CLIENT" $LARGE_CFLAGS
     fi
     if [ -n "$CCC" ]; then
         # shellcheck disable=SC2086

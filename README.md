@@ -172,6 +172,7 @@ Without gcc-bugs, rcc has 0 fails.
 | rcc      | 4847   | 80     | 404     | 98%, 21c/58e/1r failures  |
 | gcc      | 4845   | 244    | 246     | 95%, 96c/41e/5r failures  |
 | ccc      | 4582   | 497    | 251     | 90%, 46c/86e/5r failures  |
+| gpucc    | 4207   | 516    | 668     | 89%, 8c/29r failures      |
 | ftlc     | 4143   | 710    | 540     | 85%, 89c/2r failures      |
 | clang    | 4263   | 826    | 241     | 83%, 112c/40e/3r failures |
 | cake     | 2395   | 2041   | 515     | 53%, 437c/3r failures     |
