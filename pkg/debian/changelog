@@ -3,6 +3,7 @@ rcc (1.2.6-1) unstable; urgency=medium
   * New upstream release, with all the patches but buildflags.patch.
   * New rcc-krampus package: the plugin for --krampus and --prove, with
     the KRAMPUS sources of plugins/krampus/krampus.
+  * Vcs-*: the packaging repository on salsa.
 
  -- Reini Urban <reini.urban@gmail.com>  Wed, 30 Dec 2026 12:51:11 +0100
 

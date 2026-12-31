@@ -7,8 +7,8 @@ Build-Depends: debhelper-compat (= 13),
                z3 <!nocheck>,
 Standards-Version: 4.7.4
 Homepage: https://github.com/rurban/rcc
-Vcs-Browser: https://github.com/rurban/rcc
-Vcs-Git: https://github.com/rurban/rcc.git
+Vcs-Browser: https://salsa.debian.org/rurban/rcc
+Vcs-Git: https://salsa.debian.org/rurban/rcc.git
 
 Package: rcc
 Architecture: amd64 arm64
