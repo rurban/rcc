@@ -25,7 +25,6 @@ MAKE_ARGS=	CC="${CC}" \
 		PORT_CFLAGS="${CFLAGS}" \
 		PREFIX=${PREFIX} \
 		VERSION=v${DISTVERSION}
-TEST_TARGET=	check
 
 PORTDOCS=	*
 
@@ -43,5 +42,13 @@ post-install:
 
 post-install-DOCS-off:
 	${RM} -r ${STAGEDIR}${DOCSDIR}
+
+# The tinycc and c-testsuite submodules are not in the release tarball.
+# The compliance tests compare with the system compiler.
+do-test:
+	cd ${WRKSRC} && ./run_tests ./rcc --unit-tests --parallel
+	cd ${WRKSRC} && ${SETENV} GCC_FOR_TESTS="$$(command -v ${CC})" \
+		./run_tests ./rcc --compliance --parallel
+	cd ${WRKSRC} && ${SETENV} NO_NETWORK=1 ./test/test-link.sh ./rcc
 
 .include <bsd.port.mk>
