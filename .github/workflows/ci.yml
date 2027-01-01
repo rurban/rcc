@@ -446,7 +446,7 @@ jobs:
           fetch-tags: true
 
       - name: Build and test (OpenBSD)
-        uses: vmactions/openbsd-vm@v1.4.9
+        uses: vmactions/openbsd-vm@v1.5.0
         with:
           cache-after-prepare: true
           prepare: |
