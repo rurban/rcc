@@ -49,7 +49,8 @@ repos:
       # up ./checkmake.ini and any local fixes not yet released upstream.
       - id: checkmake-system
         # plugin.mk: a piece that the Makefile includes, with no targets of its own
-        exclude: tinycc/.*|plugins/.*/plugin\.mk
+        # ports/: FreeBSD ports Makefiles, their targets come from bsd.port.mk
+        exclude: tinycc/.*|plugins/.*/plugin\.mk|ports/.*
 
   - repo: https://github.com/pre-commit/mirrors-clang-format
     rev: v22.1.8
