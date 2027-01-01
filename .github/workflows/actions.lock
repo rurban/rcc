@@ -11,7 +11,7 @@ workflows:
         - 'msys2/setup-msys2@v2.35.0'
         - 'softprops/action-gh-release@v3.1.1'
         - 'vmactions/freebsd-vm@v1.6.1'
-        - 'vmactions/netbsd-vm@v1.5.3'
+        - 'vmactions/netbsd-vm@v1.5.5'
         - 'vmactions/openbsd-vm@v1.4.9'
     '.github/workflows/codeql.yml':
         - 'actions/checkout@v7.0.1'
@@ -58,9 +58,9 @@ dependencies:
         commit: 'sha1-ce0e1b31d546d0c27ad43c9ec18f10bca2487915'
         owner_id: 71690866
         repo_id: 300290246
-    'vmactions/netbsd-vm@v1.5.3':
-        ref: 'v1.5.3'
-        commit: 'sha1-5957cf330aef2e6ddc63c604364c99ce2e02b91d'
+    'vmactions/netbsd-vm@v1.5.5':
+        ref: 'v1.5.5'
+        commit: 'sha1-21339cf88be0feed8dbf0021713e38f0af80efb0'
         owner_id: 71690866
         repo_id: 324264532
     'vmactions/openbsd-vm@v1.4.9':
