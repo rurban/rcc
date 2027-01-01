@@ -400,7 +400,7 @@ jobs:
           fetch-tags: true
 
       - name: Build and test (NetBSD)
-        uses: vmactions/netbsd-vm@v1.5.3
+        uses: vmactions/netbsd-vm@v1.5.5
         with:
           cache-after-prepare: true
           prepare: |
