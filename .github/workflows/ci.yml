@@ -355,7 +355,7 @@ jobs:
           fetch-tags: true
 
       - name: Build and test (FreeBSD)
-        uses: vmactions/freebsd-vm@v1.6.1
+        uses: vmactions/freebsd-vm@v1.6.2
         with:
           cache-after-prepare: true
           prepare: |
