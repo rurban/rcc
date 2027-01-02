@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 CC     := gcc
+# Compiler asked for the predefined macros and the system include paths
+# that are built into rcc. Set it when CC is a packaging wrapper which
+# adds hardening flags or private include directories.
+PROBE_CC ?= $(CC)
 CFLAGS = -std=c11 -Wall -Wextra -O3 -g -Isrc
 GPERF  := gperf
 POD2MAN := pod2man
@@ -380,13 +384,13 @@ src/keywords.h: src/keywords.gperf src/keyword_ids.h
 src/keywords$(OBJ_EXT): src/keywords.c src/keywords.h src/keyword_ids.h
 
 src/sysinc_paths.h: FORCE
-	@./tools/gen-sysinc-paths.sh "$(CC)" "$(ARM64_SYSROOT)" $@
+	@./tools/gen-sysinc-paths.sh "$(PROBE_CC)" "$(ARM64_SYSROOT)" $@
 
 src/bitint_rt.h: src/bitint_rt.c tools/embed-c.sh
 	@./tools/gen-bitint-rt-h.sh $@
 
 src/gcc_predefined.h: FORCE
-	@./tools/gen-gcc-predefined.sh "$(CC)" $@
+	@./tools/gen-gcc-predefined.sh "$(PROBE_CC)" $@
 
 $(DARWIN_O): lib/rcc_darwin.c
 	$(CC) -arch arm64 -dynamiclib -install_name $(PWD)/lib/rcc_darwin.dylib -o $@ lib/rcc_darwin.c
