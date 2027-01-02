@@ -1,0 +1,7 @@
+rcc is a small and fast C compiler for C89 up to C23, with most GNU
+extensions. It has its own optimizer, assembler, object writer, DWARF
+generator and linker, and implements Unicode identifier security
+(TR31/TR39 via libu8ident) and _Decimal types.
+
+rcc_lib.so compiles C files or strings in-process to a shared object
+and looks up its symbols, like libtcc.
