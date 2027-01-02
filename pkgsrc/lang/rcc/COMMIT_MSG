@@ -1,0 +1,5 @@
+lang/rcc: Add rcc version 1.2.6
+
+rcc is a small and fast C compiler for C89 up to C23, with most GNU
+extensions. It has its own optimizer, assembler, object writer, DWARF
+generator and linker.

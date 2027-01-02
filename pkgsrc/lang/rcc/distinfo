@@ -1,0 +1,6 @@
+$NetBSD$
+
+BLAKE2s (rcc-1.2.6-src.tar.xz) = 95a458c148b1e8623c73de63735419cd12c7ba1d2ea65c2db7b8b928b86d2e3e
+SHA512 (rcc-1.2.6-src.tar.xz) = cd81b4e6b5a2674f010c7d8a8b904905a28bd5aa2be7b0351ad3f021639eaf5d2eddf5523da24d422f65110a071104dcced9250f5e94eed07442c7b71d125947
+Size (rcc-1.2.6-src.tar.xz) = 3991312 bytes
+SHA1 (patch-test_test-link.sh) = 746bf2ec8e3fe000ff1adefdb490a5dcd05e2a95
